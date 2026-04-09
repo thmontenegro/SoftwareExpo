@@ -22,7 +22,7 @@ function Login() {
       </form>
 
       <p>
-        Need an account? <Link to="/register">Go to register</Link>
+        ¿No tienes cuenta? <Link to="/register">Registrate</Link>
       </p>
     </section>
   )

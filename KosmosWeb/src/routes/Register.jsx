@@ -1,33 +1,322 @@
-import { Link, useNavigate } from 'react-router-dom'
+﻿import { useMemo, useState } from 'react'
+import { Link } from 'react-router-dom'
+import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input'
+import 'react-phone-number-input/style.css'
+import './Register.css'
+
+const initialForm = {
+  primerNombre: '',
+  segundoNombre: '',
+  primerApellido: '',
+  segundoApellido: '',
+  usuario: '',
+  edad: '',
+  correo: '',
+  telefono: '',
+  contrasena: '',
+  confirmarContrasena: '',
+}
 
 function Register() {
-  const navigate = useNavigate()
+  const [form, setForm] = useState(initialForm)
+  const [errors, setErrors] = useState({})
+  const [showPassword, setShowPassword] = useState(false)
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false)
+  const [success, setSuccess] = useState('')
+
+  const regex = useMemo(
+    () => ({
+      usuario: /^[A-Za-z0-9._]+$/,
+      correo: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
+      mayuscula: /[A-Z]/,
+      minuscula: /[a-z]/,
+      numero: /[0-9]/,
+      simbolo: /[^A-Za-z0-9]/,
+    }),
+    [],
+  )
+
+  const hasPasswordInput = form.contrasena.length > 0
+  const passwordChecklist = [
+    { key: 'mayuscula', label: 'Al menos una letra mayúscula', ok: regex.mayuscula.test(form.contrasena) },
+    { key: 'minuscula', label: 'Al menos una letra minúscula', ok: regex.minuscula.test(form.contrasena) },
+    { key: 'numero', label: 'Al menos un número', ok: regex.numero.test(form.contrasena) },
+    {
+      key: 'simbolo',
+      label: 'Al menos un símbolo alfanumérico o especial permitido',
+      ok: regex.simbolo.test(form.contrasena),
+    },
+    { key: 'longitud', label: 'Mínimo 8 caracteres', ok: form.contrasena.length >= 8 },
+  ]
+
+  const setField = (name, value) => {
+    setForm((prev) => ({ ...prev, [name]: value }))
+    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }))
+    if (success) setSuccess('')
+  }
+
+  const validate = () => {
+    const next = {}
+
+    if (!form.primerNombre.trim()) next.primerNombre = 'El primer nombre es obligatorio.'
+    if (!form.primerApellido.trim()) next.primerApellido = 'El primer apellido es obligatorio.'
+
+    if (!form.usuario.trim()) {
+      next.usuario = 'El usuario es obligatorio.'
+    } else if (/\s/.test(form.usuario)) {
+      next.usuario = 'El usuario no puede tener espacios.'
+    } else if (!regex.usuario.test(form.usuario)) {
+      next.usuario = 'Solo se permiten letras, números, guion bajo (_) y punto (.).'
+    }
+
+    if (!form.edad.trim()) {
+      next.edad = 'La edad es obligatoria.'
+    } else if (!/^\d+$/.test(form.edad.trim())) {
+      next.edad = 'La edad debe ser un número entero.'
+    } else if (Number(form.edad) < 18) {
+      next.edad = 'Debes tener al menos 18 años.'
+    }
+
+    if (!form.correo.trim()) {
+      next.correo = 'El correo electrónico es obligatorio.'
+    } else if (!regex.correo.test(form.correo.trim())) {
+      next.correo = 'Ingresa un correo electrónico válido.'
+    }
+
+    if (!form.telefono) {
+      next.telefono = 'El número de teléfono es obligatorio.'
+    } else if (!isValidPhoneNumber(form.telefono)) {
+      next.telefono = 'Ingresa un número de teléfono válido.'
+    }
+
+    if (!form.contrasena) {
+      next.contrasena = 'La contraseña es obligatoria.'
+    } else if (form.contrasena.length < 8) {
+      next.contrasena = 'Debe tener mínimo 8 caracteres.'
+    } else if (!regex.mayuscula.test(form.contrasena)) {
+      next.contrasena = 'Debe incluir al menos una letra mayúscula.'
+    } else if (!regex.minuscula.test(form.contrasena)) {
+      next.contrasena = 'Debe incluir al menos una letra minúscula.'
+    } else if (!regex.numero.test(form.contrasena)) {
+      next.contrasena = 'Debe incluir al menos un número.'
+    } else if (!regex.simbolo.test(form.contrasena)) {
+      next.contrasena = 'Debe incluir al menos un símbolo.'
+    }
+
+    if (!form.confirmarContrasena) {
+      next.confirmarContrasena = 'Confirma la contraseña.'
+    } else if (form.contrasena !== form.confirmarContrasena) {
+      next.confirmarContrasena = 'Las contraseñas no coinciden.'
+    }
+
+    setErrors(next)
+    return Object.keys(next).length === 0
+  }
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    navigate('/login')
+    if (!validate()) return
+
+    setSuccess('Cuenta creada correctamente. Ahora puedes iniciar sesión.')
+    setForm(initialForm)
+    setErrors({})
+    setShowPassword(false)
+    setShowConfirmPassword(false)
   }
 
   return (
-    <section>
-      <h1>Register</h1>
-      <form onSubmit={handleSubmit}>
-        <label htmlFor="register-name">Name</label>
-        <input id="register-name" type="text" placeholder="Your name" />
+    <main className="auth-page">
+      <section className="auth-shell">
+        <header className="auth-brand">
+          <p>Bienvenido a</p>
+          <h1>KOSMOS</h1>
+        </header>
 
-        <label htmlFor="register-email">Email</label>
-        <input id="register-email" type="email" placeholder="you@example.com" />
+        <section className="auth-card register-card" aria-label="Formulario de registro">
+          <h2>Crea tu cuenta</h2>
 
-        <label htmlFor="register-password">Password</label>
-        <input id="register-password" type="password" placeholder="••••••••" />
+          <form onSubmit={handleSubmit} noValidate>
+            <div className="form-row">
+              <div className="field-group">
+                <label htmlFor="primer-nombre">Primer Nombre *</label>
+                <input
+                  id="primer-nombre"
+                  type="text"
+                  value={form.primerNombre}
+                  onChange={(e) => setField('primerNombre', e.target.value)}
+                />
+                <p className="field-error">{errors.primerNombre || ''}</p>
+              </div>
 
-        <button type="submit">Create account</button>
-      </form>
+              <div className="field-group">
+                <label htmlFor="segundo-nombre">Segundo Nombre (Opcional)</label>
+                <input
+                  id="segundo-nombre"
+                  type="text"
+                  value={form.segundoNombre}
+                  onChange={(e) => setField('segundoNombre', e.target.value)}
+                />
+                <p className="field-error">{errors.segundoNombre || ''}</p>
+              </div>
+            </div>
 
-      <p>
-        Already have an account? <Link to="/login">Go to login</Link>
-      </p>
-    </section>
+            <div className="form-row">
+              <div className="field-group">
+                <label htmlFor="primer-apellido">Primer Apellido *</label>
+                <input
+                  id="primer-apellido"
+                  type="text"
+                  value={form.primerApellido}
+                  onChange={(e) => setField('primerApellido', e.target.value)}
+                />
+                <p className="field-error">{errors.primerApellido || ''}</p>
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="segundo-apellido">Segundo Apellido (Opcional)</label>
+                <input
+                  id="segundo-apellido"
+                  type="text"
+                  value={form.segundoApellido}
+                  onChange={(e) => setField('segundoApellido', e.target.value)}
+                />
+                <p className="field-error">{errors.segundoApellido || ''}</p>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field-group">
+                <label htmlFor="usuario">Usuario *</label>
+                <small className="helper-text">
+                  Sin espacios ni símbolos no alfanuméricos, solo guion bajo o punto
+                </small>
+                <input
+                  id="usuario"
+                  type="text"
+                  value={form.usuario}
+                  onChange={(e) => setField('usuario', e.target.value)}
+                />
+                <p className="field-error">{errors.usuario || ''}</p>
+              </div>
+
+              <div className="field-group age-field">
+                <label htmlFor="edad">Edad</label>
+                <small className="helper-text">El usuario debe ser mayor de 18 años para acceder.</small>
+                <input
+                  id="edad"
+                  type="number"
+                  min="18"
+                  value={form.edad}
+                  onChange={(e) => setField('edad', e.target.value)}
+                />
+                <p className="field-error">{errors.edad || ''}</p>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field-group">
+                <label htmlFor="correo">Correo Electrónico *</label>
+                <input
+                  id="correo"
+                  type="email"
+                  value={form.correo}
+                  onChange={(e) => setField('correo', e.target.value)}
+                />
+                <p className="field-error">{errors.correo || ''}</p>
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="telefono">Número de Teléfono *</label>
+                <small className="helper-text">Selecciona el código de país</small>
+                <PhoneInput
+                  id="telefono"
+                  className="phone-wrap"
+                  international
+                  countryCallingCodeEditable={false}
+                  defaultCountry="NI"
+                  value={form.telefono || ''}
+                  onChange={(value) => setField('telefono', value || '')}
+                />
+                <p className="field-error">{errors.telefono || ''}</p>
+              </div>
+            </div>
+
+            <div className="form-row">
+              <div className="field-group">
+                <label htmlFor="contrasena">Contraseña *</label>
+                <div className="password-wrap">
+                  <input
+                    id="contrasena"
+                    type={showPassword ? 'text' : 'password'}
+                    value={form.contrasena}
+                    onChange={(e) => setField('contrasena', e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="toggle-pass"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                  >
+                    {showPassword ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
+                <p className="field-error">{errors.contrasena || ''}</p>
+              </div>
+
+              <div className="field-group">
+                <label htmlFor="confirmar-contrasena">Confirmar Contraseña *</label>
+                <div className="password-wrap">
+                  <input
+                    id="confirmar-contrasena"
+                    type={showConfirmPassword ? 'text' : 'password'}
+                    value={form.confirmarContrasena}
+                    onChange={(e) => setField('confirmarContrasena', e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="toggle-pass"
+                    onClick={() => setShowConfirmPassword((prev) => !prev)}
+                  >
+                    {showConfirmPassword ? 'Ocultar' : 'Mostrar'}
+                  </button>
+                </div>
+                <p className="field-error">{errors.confirmarContrasena || ''}</p>
+              </div>
+            </div>
+
+            <aside className="password-rules full-span">
+              <p>Normas de contraseña:</p>
+              <ul>
+                {passwordChecklist.map((rule) => {
+                  const stateClass = !hasPasswordInput ? 'is-neutral' : rule.ok ? 'is-ok' : 'is-pending'
+                  const indicator = !hasPasswordInput ? '•' : rule.ok ? '✓' : '○'
+
+                  return (
+                    <li key={rule.key} className={`password-rule-item ${stateClass}`}>
+                      <span className="rule-indicator" aria-hidden="true">
+                        {indicator}
+                      </span>
+                      <span>{rule.label}</span>
+                    </li>
+                  )
+                })}
+              </ul>
+            </aside>
+
+            <p className={`success-message full-span ${success ? 'is-visible' : ''}`}>{success}</p>
+
+            <div className="full-span actions-row">
+              <button className="auth-button" type="submit">
+                Registrarme
+              </button>
+            </div>
+          </form>
+
+          <p className="auth-link-row">
+            Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
+          </p>
+        </section>
+      </section>
+    </main>
   )
 }
 
