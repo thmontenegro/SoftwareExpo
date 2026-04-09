@@ -74,19 +74,19 @@ body,
 
 .register-card form {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 
 .form-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: 10px;
   align-items: start;
 }
 
 .field-group {
   display: grid;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
 
@@ -164,7 +164,7 @@ body,
 }
 
 .field-error {
-  min-height: 13px;
+  min-height: 12px;
   margin: 0;
   font-size: 0.7rem;
   line-height: 1.2;
@@ -283,8 +283,8 @@ body,
 }
 
 .phone-wrap {
-  display: grid;
-  grid-template-columns: 128px 1fr;
+  display: flex;
+  align-items: center;
   gap: 0;
   border: 1px solid #a1a8b5;
   border-radius: 7px;
@@ -295,28 +295,40 @@ body,
 
 .phone-wrap .PhoneInputCountry {
   margin: 0;
-  min-width: 0;
+  min-width: 126px;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border-right: 1px solid #aeb5c1;
+  box-sizing: border-box;
 }
 
 .phone-wrap .PhoneInputCountrySelect {
   border: none;
-  height: 38px;
-  width: 100%;
-  padding: 0 10px 0 8px;
-  font-size: 0.86rem;
-  font-weight: 600;
-  color: #1c2b49;
-  background: transparent;
-  appearance: none;
+  cursor: pointer;
 }
 
 .phone-wrap .PhoneInputCountryIcon {
-  width: 18px;
-  height: 14px;
+  width: 20px;
+  height: 15px;
 }
 
 .phone-wrap .PhoneInputCountryIcon--border {
   border: none;
+}
+
+.phone-wrap .PhoneInputCountryCallingCode {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: #1c2b49;
+  line-height: 1;
+}
+
+.phone-wrap .PhoneInputCountrySelectArrow {
+  opacity: 0.7;
+  margin-left: 2px;
 }
 
 .phone-wrap .PhoneInputCountrySelect:focus {
@@ -331,7 +343,8 @@ body,
   padding: 0 10px;
   width: 100%;
   min-width: 0;
-  border-left: 1px solid #aeb5c1;
+  font-size: 0.88rem;
+  font-weight: 500;
 }
 
 .phone-wrap .PhoneInputInput:focus {
@@ -398,8 +411,12 @@ body,
   }
 
   .phone-wrap {
-    grid-template-columns: 116px 1fr;
-    gap: 0;
+    width: 100%;
+  }
+
+  .phone-wrap .PhoneInputCountry {
+    min-width: 112px;
+    padding: 0 8px;
   }
 
   .age-field input {
