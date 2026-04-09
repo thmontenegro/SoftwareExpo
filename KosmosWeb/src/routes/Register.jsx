@@ -20,6 +20,8 @@ const initialForm = {
 function Register() {
   const [form, setForm] = useState(initialForm)
   const [errors, setErrors] = useState({})
+  const [touched, setTouched] = useState({})
+  const [submitAttempted, setSubmitAttempted] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
   const [success, setSuccess] = useState('')
@@ -51,75 +53,91 @@ function Register() {
 
   const setField = (name, value) => {
     setForm((prev) => ({ ...prev, [name]: value }))
-    if (errors[name]) setErrors((prev) => ({ ...prev, [name]: '' }))
     if (success) setSuccess('')
+    if (submitAttempted || touched[name]) {
+      setErrors(validate({ ...form, [name]: value }))
+    }
   }
 
-  const validate = () => {
+  const validate = (values = form) => {
     const next = {}
 
-    if (!form.primerNombre.trim()) next.primerNombre = 'El primer nombre es obligatorio.'
-    if (!form.primerApellido.trim()) next.primerApellido = 'El primer apellido es obligatorio.'
+    if (!values.primerNombre.trim()) next.primerNombre = 'El primer nombre es obligatorio.'
+    if (!values.primerApellido.trim()) next.primerApellido = 'El primer apellido es obligatorio.'
 
-    if (!form.usuario.trim()) {
+    if (!values.usuario.trim()) {
       next.usuario = 'El usuario es obligatorio.'
-    } else if (/\s/.test(form.usuario)) {
+    } else if (/\s/.test(values.usuario)) {
       next.usuario = 'El usuario no puede tener espacios.'
-    } else if (!regex.usuario.test(form.usuario)) {
+    } else if (!regex.usuario.test(values.usuario)) {
       next.usuario = 'Solo se permiten letras, números, guion bajo (_) y punto (.).'
     }
 
-    if (!form.edad.trim()) {
+    if (!values.edad.trim()) {
       next.edad = 'La edad es obligatoria.'
-    } else if (!/^\d+$/.test(form.edad.trim())) {
+    } else if (!/^\d+$/.test(values.edad.trim())) {
       next.edad = 'La edad debe ser un número entero.'
-    } else if (Number(form.edad) < 18) {
+    } else if (Number(values.edad) < 18) {
       next.edad = 'Debes tener al menos 18 años.'
     }
 
-    if (!form.correo.trim()) {
+    if (!values.correo.trim()) {
       next.correo = 'El correo electrónico es obligatorio.'
-    } else if (!regex.correo.test(form.correo.trim())) {
+    } else if (!regex.correo.test(values.correo.trim())) {
       next.correo = 'Ingresa un correo electrónico válido.'
     }
 
-    if (!form.telefono) {
+    if (!values.telefono) {
       next.telefono = 'El número de teléfono es obligatorio.'
-    } else if (!isValidPhoneNumber(form.telefono)) {
+    } else if (!isValidPhoneNumber(values.telefono)) {
       next.telefono = 'Ingresa un número de teléfono válido.'
     }
 
-    if (!form.contrasena) {
+    if (!values.contrasena) {
       next.contrasena = 'La contraseña es obligatoria.'
-    } else if (form.contrasena.length < 8) {
+    } else if (values.contrasena.length < 8) {
       next.contrasena = 'Debe tener mínimo 8 caracteres.'
-    } else if (!regex.mayuscula.test(form.contrasena)) {
+    } else if (!regex.mayuscula.test(values.contrasena)) {
       next.contrasena = 'Debe incluir al menos una letra mayúscula.'
-    } else if (!regex.minuscula.test(form.contrasena)) {
+    } else if (!regex.minuscula.test(values.contrasena)) {
       next.contrasena = 'Debe incluir al menos una letra minúscula.'
-    } else if (!regex.numero.test(form.contrasena)) {
+    } else if (!regex.numero.test(values.contrasena)) {
       next.contrasena = 'Debe incluir al menos un número.'
-    } else if (!regex.simbolo.test(form.contrasena)) {
+    } else if (!regex.simbolo.test(values.contrasena)) {
       next.contrasena = 'Debe incluir al menos un símbolo.'
     }
 
-    if (!form.confirmarContrasena) {
+    if (!values.confirmarContrasena) {
       next.confirmarContrasena = 'Confirma la contraseña.'
-    } else if (form.contrasena !== form.confirmarContrasena) {
+    } else if (values.contrasena !== values.confirmarContrasena) {
       next.confirmarContrasena = 'Las contraseñas no coinciden.'
     }
+    return next
+  }
 
-    setErrors(next)
-    return Object.keys(next).length === 0
+  const markTouched = (name) => {
+    const nextTouched = { ...touched, [name]: true }
+    setTouched(nextTouched)
+    setErrors(validate(form))
+  }
+
+  const getError = (name) => {
+    if (!(submitAttempted || touched[name])) return ''
+    return errors[name] || ''
   }
 
   const handleSubmit = (event) => {
     event.preventDefault()
-    if (!validate()) return
+    setSubmitAttempted(true)
+    const nextErrors = validate(form)
+    setErrors(nextErrors)
+    if (Object.keys(nextErrors).length > 0) return
 
     setSuccess('Cuenta creada correctamente. Ahora puedes iniciar sesión.')
     setForm(initialForm)
     setErrors({})
+    setTouched({})
+    setSubmitAttempted(false)
     setShowPassword(false)
     setShowConfirmPassword(false)
   }
@@ -144,8 +162,9 @@ function Register() {
                   type="text"
                   value={form.primerNombre}
                   onChange={(e) => setField('primerNombre', e.target.value)}
+                  onBlur={() => markTouched('primerNombre')}
                 />
-                <p className="field-error">{errors.primerNombre || ''}</p>
+                <p className="field-error">{getError('primerNombre')}</p>
               </div>
 
               <div className="field-group">
@@ -155,8 +174,9 @@ function Register() {
                   type="text"
                   value={form.segundoNombre}
                   onChange={(e) => setField('segundoNombre', e.target.value)}
+                  onBlur={() => markTouched('segundoNombre')}
                 />
-                <p className="field-error">{errors.segundoNombre || ''}</p>
+                <p className="field-error">{getError('segundoNombre')}</p>
               </div>
             </div>
 
@@ -168,8 +188,9 @@ function Register() {
                   type="text"
                   value={form.primerApellido}
                   onChange={(e) => setField('primerApellido', e.target.value)}
+                  onBlur={() => markTouched('primerApellido')}
                 />
-                <p className="field-error">{errors.primerApellido || ''}</p>
+                <p className="field-error">{getError('primerApellido')}</p>
               </div>
 
               <div className="field-group">
@@ -179,8 +200,9 @@ function Register() {
                   type="text"
                   value={form.segundoApellido}
                   onChange={(e) => setField('segundoApellido', e.target.value)}
+                  onBlur={() => markTouched('segundoApellido')}
                 />
-                <p className="field-error">{errors.segundoApellido || ''}</p>
+                <p className="field-error">{getError('segundoApellido')}</p>
               </div>
             </div>
 
@@ -195,8 +217,9 @@ function Register() {
                   type="text"
                   value={form.usuario}
                   onChange={(e) => setField('usuario', e.target.value)}
+                  onBlur={() => markTouched('usuario')}
                 />
-                <p className="field-error">{errors.usuario || ''}</p>
+                <p className="field-error">{getError('usuario')}</p>
               </div>
 
               <div className="field-group age-field">
@@ -208,8 +231,9 @@ function Register() {
                   min="18"
                   value={form.edad}
                   onChange={(e) => setField('edad', e.target.value)}
+                  onBlur={() => markTouched('edad')}
                 />
-                <p className="field-error">{errors.edad || ''}</p>
+                <p className="field-error">{getError('edad')}</p>
               </div>
             </div>
 
@@ -221,8 +245,9 @@ function Register() {
                   type="email"
                   value={form.correo}
                   onChange={(e) => setField('correo', e.target.value)}
+                  onBlur={() => markTouched('correo')}
                 />
-                <p className="field-error">{errors.correo || ''}</p>
+                <p className="field-error">{getError('correo')}</p>
               </div>
 
               <div className="field-group">
@@ -236,8 +261,9 @@ function Register() {
                   defaultCountry="NI"
                   value={form.telefono || ''}
                   onChange={(value) => setField('telefono', value || '')}
+                  onBlur={() => markTouched('telefono')}
                 />
-                <p className="field-error">{errors.telefono || ''}</p>
+                <p className="field-error">{getError('telefono')}</p>
               </div>
             </div>
 
@@ -250,6 +276,7 @@ function Register() {
                     type={showPassword ? 'text' : 'password'}
                     value={form.contrasena}
                     onChange={(e) => setField('contrasena', e.target.value)}
+                    onBlur={() => markTouched('contrasena')}
                   />
                   <button
                     type="button"
@@ -259,7 +286,7 @@ function Register() {
                     {showPassword ? 'Ocultar' : 'Mostrar'}
                   </button>
                 </div>
-                <p className="field-error">{errors.contrasena || ''}</p>
+                <p className="field-error">{getError('contrasena')}</p>
               </div>
 
               <div className="field-group">
@@ -270,6 +297,7 @@ function Register() {
                     type={showConfirmPassword ? 'text' : 'password'}
                     value={form.confirmarContrasena}
                     onChange={(e) => setField('confirmarContrasena', e.target.value)}
+                    onBlur={() => markTouched('confirmarContrasena')}
                   />
                   <button
                     type="button"
@@ -279,7 +307,7 @@ function Register() {
                     {showConfirmPassword ? 'Ocultar' : 'Mostrar'}
                   </button>
                 </div>
-                <p className="field-error">{errors.confirmarContrasena || ''}</p>
+                <p className="field-error">{getError('confirmarContrasena')}</p>
               </div>
             </div>
 
