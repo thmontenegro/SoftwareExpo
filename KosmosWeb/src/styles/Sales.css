@@ -1,0 +1,260 @@
+:root {
+  --sales-primary: #00bfa0;
+  --sales-deep: #000c78;
+  --sales-panel: #ffffff;
+  --sales-border: rgba(0, 12, 120, 0.12);
+  --sales-text: #0a145a;
+  --sales-muted: #5f6d9c;
+}
+
+.sales-page {
+  min-height: 100vh;
+  display: flex;
+  width: 100%;
+  background: linear-gradient(to bottom, #00bfa0, #000476);
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.sales-content {
+  flex: 1;
+  margin-left: 8.25rem;
+  padding: 1.75rem 2rem;
+  box-sizing: border-box;
+  font-family: 'Space Grotesk', sans-serif;
+}
+
+.sales-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+}
+
+.sales-header h1 {
+  margin: 0;
+  color: #ffffff;
+  font-size: 2rem;
+}
+
+.sales-header p {
+  margin: 0.35rem 0 0;
+  color: rgba(236, 245, 255, 0.92);
+}
+
+.sales-primary-btn {
+  border: 1px solid rgba(255, 255, 255, 0.45);
+  border-radius: 0.7rem;
+  background: rgba(255, 255, 255, 0.2);
+  color: #ffffff;
+  padding: 0.72rem 1rem;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sales-toolbar {
+  margin-top: 1.2rem;
+  display: grid;
+  grid-template-columns: 1.4fr 0.8fr 0.8fr;
+  gap: 0.75rem;
+}
+
+.sales-toolbar input,
+.sales-toolbar select {
+  border: 1px solid #ced7f3;
+  background: #fff;
+  color: #1b265f;
+  border-radius: 0.7rem;
+  padding: 0.78rem 0.85rem;
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.sales-metrics {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.8rem;
+}
+
+.sales-metric-card {
+  background: var(--sales-panel);
+  border: 1px solid var(--sales-border);
+  border-radius: 0.9rem;
+  padding: 0.92rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.sales-metric-card span {
+  color: var(--sales-muted);
+  font-size: 0.82rem;
+}
+
+.sales-metric-card strong {
+  color: var(--sales-text);
+  font-size: 1.45rem;
+}
+
+.sales-metric-card small {
+  color: #03977f;
+  font-weight: 600;
+}
+
+.sales-grid {
+  margin-top: 1rem;
+  display: grid;
+  grid-template-columns: minmax(0, 2.2fr) minmax(17rem, 1fr);
+  gap: 0.95rem;
+}
+
+.sales-panel,
+.sales-side-card {
+  background: var(--sales-panel);
+  border: 1px solid var(--sales-border);
+  border-radius: 0.95rem;
+}
+
+.sales-panel {
+  padding: 0.9rem;
+}
+
+.sales-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 0.8rem;
+}
+
+.sales-panel-head h2 {
+  margin: 0;
+  color: var(--sales-text);
+  font-size: 1.02rem;
+}
+
+.sales-panel-head span {
+  color: var(--sales-muted);
+  font-size: 0.8rem;
+}
+
+.sales-table-wrap {
+  overflow-x: auto;
+}
+
+.sales-panel table {
+  width: 100%;
+  min-width: 47rem;
+  border-collapse: collapse;
+}
+
+.sales-panel th,
+.sales-panel td {
+  text-align: left;
+  padding: 0.72rem 0.55rem;
+  border-bottom: 1px solid #edf1ff;
+  color: #1b275f;
+  font-size: 0.88rem;
+}
+
+.sales-panel th {
+  color: #4a598f;
+  font-weight: 600;
+  font-size: 0.78rem;
+}
+
+.sales-sidepanel {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.sales-side-card {
+  padding: 1rem;
+}
+
+.sales-side-card h3 {
+  margin: 0 0 0.8rem;
+  color: var(--sales-text);
+  font-size: 1rem;
+}
+
+.sales-side-card ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.68rem;
+}
+
+.sales-side-card li {
+  border: 1px solid #e4e9fb;
+  border-radius: 0.72rem;
+  padding: 0.6rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.14rem;
+}
+
+.sales-side-card span,
+.sales-side-card small {
+  color: #6070a3;
+}
+
+.sales-reco-head {
+  display: flex;
+  align-items: center;
+  gap: 0.58rem;
+  font-weight: 700;
+  color: #0f2068;
+  margin-bottom: 0.65rem;
+}
+
+.sales-reco-head img {
+  width: 2rem;
+  height: 2rem;
+  object-fit: contain;
+  border-radius: 0.45rem;
+}
+
+.sales-reco p {
+  margin: 0 0 0.72rem;
+  color: #4b5a90;
+}
+
+.sales-reco h4 {
+  margin: 0 0 0.5rem;
+  color: #11226a;
+  font-size: 0.92rem;
+}
+
+@media (max-width: 1180px) {
+  .sales-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sales-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 880px) {
+  .sales-content {
+    margin-left: 0;
+    padding: 1rem;
+    padding-top: 6.2rem;
+  }
+
+  .sales-header {
+    flex-direction: column;
+  }
+
+  .sales-toolbar {
+    grid-template-columns: 1fr;
+  }
+
+  .sales-metrics {
+    grid-template-columns: 1fr;
+  }
+}
