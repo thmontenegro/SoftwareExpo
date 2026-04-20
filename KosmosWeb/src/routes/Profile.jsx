@@ -1,26 +1,10 @@
 import Navbar from '../components/Navbar';
 import { useState, useEffect } from 'react';
 import '../styles/Profile.css';
-import { getUserById, updateUser } from '../api/users';
+import { getProfile, updateUser } from '../api/users';
 
 function Profile() {
-	// Obtener el ID del usuario autenticado desde localStorage (acepta userId o user_id)
-	const userId = (localStorage.getItem('userId') || localStorage.getItem('user_id') || '').toString();
-
-	// Si no hay usuario autenticado, mostrar mensaje
-	if (!userId) {
-		return (
-			<main style={{ minHeight: '100vh', width: '100vw', background: 'linear-gradient(to bottom, #00bfa0, #000476)', display: 'flex' }}>
-				<Navbar />
-				<section style={{ flex: 1, marginLeft: '8.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-					<div className="profile-container" style={{ minWidth: 420, maxWidth: 700, width: '100%', padding: '3.5rem 3rem 2.5rem 3rem', textAlign: 'center' }}>
-						<div className="profile-title">Mi Perfil</div>
-						<div className="profile-error">Debes iniciar sesión para ver tu perfil.</div>
-					</div>
-				</section>
-			</main>
-		);
-	}
+	// No necesitamos userId, el backend lo toma del token
 	const [form, setForm] = useState({
 		name: '',
 		last_name: '',
@@ -34,11 +18,20 @@ function Profile() {
 		async function fetchUser() {
 			setLoading(true);
 			try {
-				const data = await getUserById(userId);
+				const response = await getProfile();
+				// Soportar respuesta con { success, message, ...userData }
+				let user = response;
+				// Si viene success/message, extraer los campos reales
+				if ('success' in response || 'message' in response) {
+					// Si los datos vienen anidados, buscar el objeto con email
+					user = Object.values(response).find(
+						v => v && typeof v === 'object' && 'email' in v && 'name' in v
+					) || response;
+				}
 				setForm({
-					name: data.name || '',
-					last_name: data.last_name || '',
-					email: data.email || '',
+					name: user.name || '',
+					last_name: user.last_name || '',
+					email: user.email || '',
 				});
 				setError('');
 			} catch (err) {
@@ -48,7 +41,7 @@ function Profile() {
 		}
 		fetchUser();
 		// eslint-disable-next-line
-	}, [userId]);
+	}, []);
 
 	const handleChange = (e) => {
 		setForm({ ...form, [e.target.name]: e.target.value });
@@ -61,7 +54,8 @@ function Profile() {
 		setSuccess('');
 		setError('');
 		try {
-			await updateUser(userId, form);
+			// Actualizar perfil usando el endpoint de perfil
+			await updateUser('profile', form);
 			setSuccess('Perfil actualizado correctamente.');
 		} catch (err) {
 			setError('No se pudo actualizar el perfil.');
