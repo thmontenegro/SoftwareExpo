@@ -1,0 +1,91 @@
+/* Estilos para la página de login */
+.login-bg {
+  min-height: 100vh;
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #00bfa0 0%, #000476 100%);
+}
+
+.login-card {
+  background: rgba(255,255,255,0.92);
+  border-radius: 1.5rem;
+  box-shadow: 0 0.5rem 2rem #0002;
+  padding: 2.5rem 2.2rem 2rem 2.2rem;
+  min-width: 320px;
+  max-width: 90vw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.login-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2.1rem;
+  font-weight: 700;
+  color: #000c78;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+
+.login-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+
+.login-label {
+  font-size: 1rem;
+  color: #222;
+  font-weight: 600;
+  margin-bottom: 0.2rem;
+}
+
+.login-input {
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  border: 1.5px solid #00bfa0;
+  font-size: 1rem;
+  outline: none;
+  transition: border 0.2s;
+}
+.login-input:focus {
+  border: 1.5px solid #000c78;
+}
+
+.login-btn {
+  margin-top: 0.7rem;
+  padding: 0.7rem 0;
+  border-radius: 1.2rem;
+  border: none;
+  background: #000c78;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+  box-shadow: 0 0.125rem 0.5rem #0002;
+  transition: background 0.2s, transform 0.18s cubic-bezier(.4,1.5,.5,1);
+}
+.login-btn:hover, .login-btn:focus {
+  background: #00bfa0;
+  color: #fff;
+  transform: translateY(-4px);
+}
+
+.login-link {
+  margin-top: 1.2rem;
+  color: #000c78;
+  font-size: 1rem;
+  text-align: center;
+}
+.login-link a {
+  color: #00bfa0;
+  font-weight: 600;
+  text-decoration: none;
+  margin-left: 0.3rem;
+}
+.login-link a:hover {
+  text-decoration: underline;
+}

@@ -1,0 +1,143 @@
+
+.welcome-card-section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-bottom: 1.5rem;
+}
+.welcome-card-section:last-child {
+  margin-bottom: 0;
+}
+
+.welcome-card-label {
+  font-size: 1.1rem;
+  color: #222;
+  font-weight: 600;
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+/* Fondo gradiente global */
+.welcome-bg {
+  min-height: 100vh;
+  width: 100vw;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(to bottom, #00bfa0, #000476);
+  position: relative;
+  overflow: hidden;
+}
+
+.welcome-center {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100vw;
+  min-height: 100vh;
+  position: relative;
+  z-index: 2;
+}
+
+/* Círculo gradiente centrado */
+.welcome-circle {
+  width: 340px;
+  height: 340px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #00bfa0 0%, #000476 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  box-shadow: 0 0.5rem 2rem 0 rgba(0,0,0,0.15);
+  margin-bottom: 2.5rem;
+  position: relative;
+  z-index: 2;
+  padding-top: 1.2rem;
+}
+.welcome-top-text {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.1rem;
+  color: #fff;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.2rem;
+  text-align: center;
+  z-index: 10;
+}
+
+.welcome-kosmos-text {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 5.6rem;
+  color: #fff;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+  margin-bottom: 0.5rem;
+  text-align: center;
+  z-index: 10;
+  text-shadow: 0 4px 24px #0007, 0 1px 2px #000a;
+}
+
+/* Imagen encima del círculo */
+.welcome-cosmosdeco {
+  width: 180px;
+  height: 180px;
+  object-fit: contain;
+  z-index: 3;
+  position: relative;
+  pointer-events: none;
+  user-select: none;
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.welcome-card {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 99%;
+  max-width: 28rem;
+  min-width: 260px;
+  min-height: 8.5rem;
+  background: rgba(255,255,255,0.8);
+  border-radius: 1.5rem;
+  box-shadow: 0 0.25rem 1rem #0002;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 1.3rem 2.2rem;
+  z-index: 10;
+}
+
+.welcome-card-lower {
+  top: 48%;
+}
+
+.welcome-btn {
+  padding: 0.75rem 2rem;
+  border-radius: 1.5rem;
+  border: none;
+  font-weight: 600;
+  font-size: 1.1rem;
+  cursor: pointer;
+  box-shadow: 0 0.125rem 0.5rem #0002;
+  transition: background 0.2s, box-shadow 0.2s, transform 0.18s cubic-bezier(.4,1.5,.5,1), -webkit-transform 0.18s cubic-bezier(.4,1.5,.5,1);
+  will-change: transform, box-shadow;
+}
+
+.welcome-btn:hover, .welcome-btn:focus {
+  transform: translateY(-7px);
+  box-shadow: 0 8px 24px #0003, 0 1.5px 4px #0002;
+  outline: none;
+}
+
+.welcome-btn-login {
+  background: #000c78;
+  color: #fff;
+}
+
+.welcome-btn-register {
+  background: #00bfa0;
+  color: #fff;
+}

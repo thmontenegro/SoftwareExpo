@@ -1,34 +1,24 @@
-import { Link, Navigate, Route, Routes } from 'react-router-dom'
-import { Dashboard, Login, Register } from './routes'
+
+import React from 'react';
+import { Routes, Route } from 'react-router-dom';
+import './styles/main.css';
+import { Welcome, Login, Register, Home, Inventory, Profile, Sales, Suppliers, Settings, Help } from './routes';
 
 function App() {
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          <section>
-            <h1>Welcome to Kosmos</h1>
-            <div>
-              <Link to="/login">
-                <button type="button">Login</button>
-              </Link>
-              <Link to="/register">
-                <button type="button">Register</button>
-              </Link>
-              <Link to="/dashboard">
-                <button type="button">Dashboard</button>
-              </Link>
-            </div>
-          </section>
-        }
-      />
+      <Route path="/" element={<Welcome />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
-      <Route path="/dashboard" element={<Navigate to="/dashboard/inicio" replace />} />
-      <Route path="/dashboard/:section" element={<Dashboard />} />
+      <Route path="/dashboard/inicio" element={<Home />} />
+      <Route path="/dashboard/inventario" element={<Inventory />} />
+      <Route path="/dashboard/perfil" element={<Profile />} />
+      <Route path="/dashboard/ventas" element={<Sales />} />
+      <Route path="/dashboard/proveedores" element={<Suppliers />} />
+      <Route path="/dashboard/configuracion" element={<Settings />} />
+      <Route path="/dashboard/ayuda" element={<Help />} />
     </Routes>
-  )
+  );
 }
 
-export default App
+export default App;

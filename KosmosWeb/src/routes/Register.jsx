@@ -2,7 +2,7 @@
 import { Link } from 'react-router-dom'
 import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input'
 import 'react-phone-number-input/style.css'
-import './Register.css'
+import '../styles/Register.css'
 
 const initialForm = {
   primerNombre: '',

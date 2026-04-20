@@ -1,0 +1,11 @@
+/* Main global styles for the app */
+body {
+  margin: 0;
+  font-family: 'Space Grotesk', Arial, sans-serif;
+  background: linear-gradient(to bottom, #00bfa0, #000476);
+  min-height: 100vh;
+}
+
+#root {
+  min-height: 100vh;
+}
