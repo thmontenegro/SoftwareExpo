@@ -20,6 +20,11 @@
 .profile-logout-btn:hover .profile-logout-icon,
 .profile-logout-btn:focus .profile-logout-icon {
   filter: invert(32%) sepia(99%) saturate(7492%) hue-rotate(357deg) brightness(90%) contrast(140%);
+  transform: translateY(-6px) scale(1.08);
+  transition: filter 0.18s, transform 0.18s cubic-bezier(.4,1.5,.5,1);
+}
+.profile-logout-icon {
+  transition: filter 0.18s, transform 0.18s cubic-bezier(.4,1.5,.5,1);
 }
 /* Botón de logout en la parte baja */
 .profile-logout-btn img {
