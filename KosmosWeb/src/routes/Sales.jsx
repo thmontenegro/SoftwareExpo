@@ -1,14 +1,167 @@
 import Navbar from '../components/Navbar';
+import lyraIcon from '../assets/icons/lyra.png';
+import notificationIcon from '../assets/icons/notificacion.svg';
+import '../styles/Sales.css';
+
+const salesMetrics = [
+  { label: 'Ventas del dia', value: '84', detail: '12 cierres en la ultima hora' },
+  { label: 'Ingresos generados', value: '$12,430', detail: '+14% frente a ayer' },
+  { label: 'Ticket promedio', value: '$148', detail: '$11 por encima del objetivo' },
+  { label: 'Productos vendidos', value: '296', detail: '5 SKU lideran la demanda' },
+];
+
+const salesRows = [
+  { id: 'V-21091', client: 'TechNova', product: 'Sensor XR-12', quantity: 18, total: '$3,960', date: '20 Abr 2026', channel: 'Online' },
+  { id: 'V-21090', client: 'Electra SA', product: 'Control Helix', quantity: 9, total: '$2,070', date: '20 Abr 2026', channel: 'Distribuidor' },
+  { id: 'V-21089', client: 'Mercado Uno', product: 'Kit Aurora', quantity: 22, total: '$1,760', date: '19 Abr 2026', channel: 'Tienda' },
+  { id: 'V-21088', client: 'Alta Red', product: 'Cable Flux', quantity: 70, total: '$2,450', date: '19 Abr 2026', channel: 'Online' },
+  { id: 'V-21087', client: 'B2B Group', product: 'Modulo Vento', quantity: 12, total: '$1,920', date: '18 Abr 2026', channel: 'Distribuidor' },
+];
+
+const recentSales = [
+  { id: 'V-21091', amount: '$3,960', detail: 'TechNova - hace 20 min' },
+  { id: 'V-21090', amount: '$2,070', detail: 'Electra SA - hace 1 h' },
+  { id: 'V-21089', amount: '$1,760', detail: 'Mercado Uno - hace 2 h' },
+];
+
+const topProducts = [
+  { product: 'Sensor XR-12', units: '48 unidades hoy' },
+  { product: 'Cable Flux', units: '44 unidades hoy' },
+  { product: 'Control Helix', units: '31 unidades hoy' },
+];
 
 function Sales() {
-	return (
-		<main style={{ minHeight: '100vh', width: '100vw', background: 'linear-gradient(to bottom, #00bfa0, #000476)', display: 'flex' }}>
-			<Navbar />
-			<section style={{ flex: 1, marginLeft: '8.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-				<h2 style={{ color: '#fff', fontFamily: 'Space Grotesk, sans-serif', fontWeight: 700, fontSize: '2rem' }}>Ventas</h2>
-			</section>
-		</main>
-	);
+  return (
+    <main className="sales-page">
+      <Navbar />
+      <section className="sales-content">
+        <header className="sales-topbar">
+          <div className="sales-topbar-search">
+            <input type="search" placeholder="Buscar en ventas..." />
+          </div>
+          <div className="sales-topbar-actions">
+            <button type="button" className="sales-notification-btn" aria-label="Notificaciones">
+              <img src={notificationIcon} alt="Notificaciones" />
+              <span className="sales-notification-dot" />
+            </button>
+            <button type="button" className="sales-lyra-chip">
+              <img src={lyraIcon} alt="Lyra" />
+              <span>Lyra</span>
+            </button>
+          </div>
+        </header>
+
+        <header className="sales-header">
+          <h1>Ventas</h1>
+          <p>Seguimiento de resultados comerciales, tickets e ingresos diarios</p>
+        </header>
+
+        <section className="sales-toolbar">
+          <input type="search" placeholder="Buscar cliente o ID de venta" />
+          <select defaultValue="semana" aria-label="Filtro por periodo">
+            <option value="semana">Esta semana</option>
+            <option value="mes">Este mes</option>
+            <option value="3meses">Ultimos 3 meses</option>
+            <option value="6meses">Ultimos 6 meses</option>
+          </select>
+          <select defaultValue="todos" aria-label="Filtro por canal">
+            <option value="todos">Canal</option>
+            <option value="online">Online</option>
+            <option value="tienda">Tienda</option>
+            <option value="distribuidor">Distribuidor</option>
+          </select>
+          <button type="button" className="sales-primary-btn">Registrar venta</button>
+        </section>
+
+        <section className="sales-metrics">
+          {salesMetrics.map((metric) => (
+            <article key={metric.label} className="sales-metric-card">
+              <span>{metric.label}</span>
+              <strong>{metric.value}</strong>
+              <small>{metric.detail}</small>
+            </article>
+          ))}
+        </section>
+
+        <section className="sales-grid">
+          <article className="sales-panel">
+            <div className="sales-panel-head">
+              <h2>Historial de ventas</h2>
+              <span>{salesRows.length} movimientos</span>
+            </div>
+            <div className="sales-table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Cliente</th>
+                    <th>Producto</th>
+                    <th>Cantidad</th>
+                    <th>Total</th>
+                    <th>Fecha</th>
+                    <th>Canal</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {salesRows.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.id}</td>
+                      <td>{item.client}</td>
+                      <td>{item.product}</td>
+                      <td>{item.quantity}</td>
+                      <td>{item.total}</td>
+                      <td>{item.date}</td>
+                      <td>{item.channel}</td>
+                      <td>
+                        <button type="button" className="sales-action-btn">Ver detalle</button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </article>
+
+          <aside className="sales-sidepanel">
+            <div className="sales-side-card">
+              <h3>Ventas recientes</h3>
+              <ul>
+                {recentSales.map((item) => (
+                  <li key={item.id}>
+                    <strong>{item.id}</strong>
+                    <span>{item.amount}</span>
+                    <small>{item.detail}</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="sales-side-card">
+              <h3>Productos mas vendidos</h3>
+              <ul>
+                {topProducts.map((item) => (
+                  <li key={item.product}>
+                    <strong>{item.product}</strong>
+                    <small>{item.units}</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="sales-side-card sales-reco">
+              <div className="sales-reco-head">
+                <img src={lyraIcon} alt="Lyra" />
+                <span>Lyra - Recomendaciones</span>
+              </div>
+              <p>Refuerza promociones en Sensor XR-12 y Cable Flux para aumentar margen durante el cierre semanal.</p>
+              <button type="button">Ver recomendaciones</button>
+            </div>
+          </aside>
+        </section>
+      </section>
+    </main>
+  );
 }
 
 export default Sales;
