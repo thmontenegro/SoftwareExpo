@@ -25,13 +25,14 @@ function Login() {
 
   return (
     <div className="login-bg">
-      <div className="login-card">
+      <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
         <div className="auth-brand" style={{ textAlign: 'center', color: '#ecf0f6', marginBottom: 14 }}>
           <p style={{ margin: '0 0 8px', fontSize: 'clamp(1.05rem, 2.2vw, 1.65rem)', fontWeight: 600 }}>Bienvenido a</p>
           <h1 style={{ margin: 0, fontSize: 'clamp(3.1rem, 9.4vw, 5.3rem)', fontWeight: 700, lineHeight: 0.92, letterSpacing: '0.02em', color: '#edf1f8', textShadow: '5px 0 0 rgba(0, 197, 161, 0.42), 0 10px 28px rgba(0, 3, 118, 0.32)' }}>KOSMOS</h1>
         </div>
-        <div className="login-title">Iniciar sesión</div>
-        <form className="login-form" onSubmit={handleSubmit} autoComplete="on">
+        <div className="login-card">
+          <div className="login-title">Iniciar sesión</div>
+          <form className="login-form" onSubmit={handleSubmit} autoComplete="on">
           <label className="login-label" htmlFor="login-email">Correo electrónico</label>
           <input
             className="login-input"
@@ -81,6 +82,7 @@ function Login() {
         </div>
       </div>
     </div>
+  </div>
   );
 }
 
