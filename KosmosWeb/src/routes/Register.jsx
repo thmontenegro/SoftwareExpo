@@ -1,18 +1,14 @@
 ﻿import { useMemo, useState } from 'react'
+import { register as registerUser } from '../api/auth'
 import { Link } from 'react-router-dom'
-import PhoneInput, { isValidPhoneNumber } from 'react-phone-number-input'
-import 'react-phone-number-input/style.css'
 import '../styles/Register.css'
+import visibilityIcon from '../assets/icons/visibility.svg'
+import visibilityOffIcon from '../assets/icons/visibilityoff.svg'
 
 const initialForm = {
-  primerNombre: '',
-  segundoNombre: '',
-  primerApellido: '',
-  segundoApellido: '',
-  usuario: '',
-  edad: '',
+  nombre: '',
+  apellido: '',
   correo: '',
-  telefono: '',
   contrasena: '',
   confirmarContrasena: '',
 }
@@ -28,7 +24,6 @@ function Register() {
 
   const regex = useMemo(
     () => ({
-      usuario: /^[A-Za-z0-9._]+$/,
       correo: /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/,
       mayuscula: /[A-Z]/,
       minuscula: /[a-z]/,
@@ -62,35 +57,13 @@ function Register() {
   const validate = (values = form) => {
     const next = {}
 
-    if (!values.primerNombre.trim()) next.primerNombre = 'El primer nombre es obligatorio.'
-    if (!values.primerApellido.trim()) next.primerApellido = 'El primer apellido es obligatorio.'
-
-    if (!values.usuario.trim()) {
-      next.usuario = 'El usuario es obligatorio.'
-    } else if (/\s/.test(values.usuario)) {
-      next.usuario = 'El usuario no puede tener espacios.'
-    } else if (!regex.usuario.test(values.usuario)) {
-      next.usuario = 'Solo se permiten letras, números, guion bajo (_) y punto (.).'
-    }
-
-    if (!values.edad.trim()) {
-      next.edad = 'La edad es obligatoria.'
-    } else if (!/^\d+$/.test(values.edad.trim())) {
-      next.edad = 'La edad debe ser un número entero.'
-    } else if (Number(values.edad) < 18) {
-      next.edad = 'Debes tener al menos 18 años.'
-    }
+    if (!values.nombre.trim()) next.nombre = 'El nombre es obligatorio.'
+    if (!values.apellido.trim()) next.apellido = 'El apellido es obligatorio.'
 
     if (!values.correo.trim()) {
       next.correo = 'El correo electrónico es obligatorio.'
     } else if (!regex.correo.test(values.correo.trim())) {
       next.correo = 'Ingresa un correo electrónico válido.'
-    }
-
-    if (!values.telefono) {
-      next.telefono = 'El número de teléfono es obligatorio.'
-    } else if (!isValidPhoneNumber(values.telefono)) {
-      next.telefono = 'Ingresa un número de teléfono válido.'
     }
 
     if (!values.contrasena) {
@@ -126,20 +99,37 @@ function Register() {
     return errors[name] || ''
   }
 
-  const handleSubmit = (event) => {
+  const [apiError, setApiError] = useState('')
+  const handleSubmit = async (event) => {
     event.preventDefault()
     setSubmitAttempted(true)
+    setApiError('')
     const nextErrors = validate(form)
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    setSuccess('Cuenta creada correctamente. Ahora puedes iniciar sesión.')
-    setForm(initialForm)
-    setErrors({})
-    setTouched({})
-    setSubmitAttempted(false)
-    setShowPassword(false)
-    setShowConfirmPassword(false)
+    try {
+      const userData = {
+        name: form.nombre,
+        last_name: form.apellido,
+        email: form.correo,
+        password: form.contrasena,
+      }
+      await registerUser(userData)
+      setSuccess('Cuenta creada correctamente. Ahora puedes iniciar sesión.')
+      setForm(initialForm)
+      setErrors({})
+      setTouched({})
+      setSubmitAttempted(false)
+      setShowPassword(false)
+      setShowConfirmPassword(false)
+    } catch (err) {
+      // Traducción básica de errores comunes
+      let msg = err?.response?.data?.message || 'Error al registrar usuario';
+      if (msg.includes('required')) msg = 'Todos los campos son obligatorios.';
+      if (msg.toLowerCase().includes('email') && msg.toLowerCase().includes('exists')) msg = 'El correo electrónico ya está registrado.';
+      setApiError(msg)
+    }
   }
 
   return (
@@ -156,90 +146,38 @@ function Register() {
           <form onSubmit={handleSubmit} noValidate>
             <div className="form-row">
               <div className="field-group">
-                <label htmlFor="primer-nombre">Primer Nombre *</label>
+                <label htmlFor="nombre">
+                  Nombre <span className="required-asterisk">*</span>
+                </label>
                 <input
-                  id="primer-nombre"
+                  id="nombre"
                   type="text"
-                  value={form.primerNombre}
-                  onChange={(e) => setField('primerNombre', e.target.value)}
-                  onBlur={() => markTouched('primerNombre')}
+                  value={form.nombre}
+                  onChange={(e) => setField('nombre', e.target.value)}
+                  onBlur={() => markTouched('nombre')}
                 />
-                <p className="field-error">{getError('primerNombre')}</p>
+                <p className="field-error">{getError('nombre')}</p>
               </div>
-
               <div className="field-group">
-                <label htmlFor="segundo-nombre">Segundo Nombre (Opcional)</label>
+                <label htmlFor="apellido">
+                  Apellido <span className="required-asterisk">*</span>
+                </label>
                 <input
-                  id="segundo-nombre"
+                  id="apellido"
                   type="text"
-                  value={form.segundoNombre}
-                  onChange={(e) => setField('segundoNombre', e.target.value)}
-                  onBlur={() => markTouched('segundoNombre')}
+                  value={form.apellido}
+                  onChange={(e) => setField('apellido', e.target.value)}
+                  onBlur={() => markTouched('apellido')}
                 />
-                <p className="field-error">{getError('segundoNombre')}</p>
+                <p className="field-error">{getError('apellido')}</p>
               </div>
             </div>
 
             <div className="form-row">
-              <div className="field-group">
-                <label htmlFor="primer-apellido">Primer Apellido *</label>
-                <input
-                  id="primer-apellido"
-                  type="text"
-                  value={form.primerApellido}
-                  onChange={(e) => setField('primerApellido', e.target.value)}
-                  onBlur={() => markTouched('primerApellido')}
-                />
-                <p className="field-error">{getError('primerApellido')}</p>
-              </div>
-
-              <div className="field-group">
-                <label htmlFor="segundo-apellido">Segundo Apellido (Opcional)</label>
-                <input
-                  id="segundo-apellido"
-                  type="text"
-                  value={form.segundoApellido}
-                  onChange={(e) => setField('segundoApellido', e.target.value)}
-                  onBlur={() => markTouched('segundoApellido')}
-                />
-                <p className="field-error">{getError('segundoApellido')}</p>
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="field-group">
-                <label htmlFor="usuario">Usuario *</label>
-                <small className="helper-text">
-                  Sin espacios ni símbolos no alfanuméricos, solo guion bajo o punto
-                </small>
-                <input
-                  id="usuario"
-                  type="text"
-                  value={form.usuario}
-                  onChange={(e) => setField('usuario', e.target.value)}
-                  onBlur={() => markTouched('usuario')}
-                />
-                <p className="field-error">{getError('usuario')}</p>
-              </div>
-
-              <div className="field-group age-field">
-                <label htmlFor="edad">Edad</label>
-                <small className="helper-text">El usuario debe ser mayor de 18 años para acceder.</small>
-                <input
-                  id="edad"
-                  type="number"
-                  min="18"
-                  value={form.edad}
-                  onChange={(e) => setField('edad', e.target.value)}
-                  onBlur={() => markTouched('edad')}
-                />
-                <p className="field-error">{getError('edad')}</p>
-              </div>
-            </div>
-
-            <div className="form-row">
-              <div className="field-group">
-                <label htmlFor="correo">Correo Electrónico *</label>
+              <div className="field-group full-span">
+                <label htmlFor="correo">
+                  Correo Electrónico <span className="required-asterisk">*</span>
+                </label>
                 <input
                   id="correo"
                   type="email"
@@ -249,27 +187,13 @@ function Register() {
                 />
                 <p className="field-error">{getError('correo')}</p>
               </div>
-
-              <div className="field-group">
-                <label htmlFor="telefono">Número de Teléfono *</label>
-                <small className="helper-text">Selecciona el código de país</small>
-                <PhoneInput
-                  id="telefono"
-                  className="phone-wrap"
-                  international
-                  countryCallingCodeEditable={false}
-                  defaultCountry="NI"
-                  value={form.telefono || ''}
-                  onChange={(value) => setField('telefono', value || '')}
-                  onBlur={() => markTouched('telefono')}
-                />
-                <p className="field-error">{getError('telefono')}</p>
-              </div>
             </div>
 
             <div className="form-row">
               <div className="field-group">
-                <label htmlFor="contrasena">Contraseña *</label>
+                <label htmlFor="contrasena">
+                  Contraseña <span className="required-asterisk">*</span>
+                </label>
                 <div className="password-wrap">
                   <input
                     id="contrasena"
@@ -281,16 +205,23 @@ function Register() {
                   <button
                     type="button"
                     className="toggle-pass"
+                    tabIndex={0}
+                    aria-label={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                     onClick={() => setShowPassword((prev) => !prev)}
                   >
-                    {showPassword ? 'Ocultar' : 'Mostrar'}
+                    <img
+                      src={showPassword ? visibilityOffIcon : visibilityIcon}
+                      alt={showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      style={{ width: 22, height: 22, filter: 'grayscale(1) brightness(0.6)' }}
+                    />
                   </button>
                 </div>
                 <p className="field-error">{getError('contrasena')}</p>
               </div>
-
               <div className="field-group">
-                <label htmlFor="confirmar-contrasena">Confirmar Contraseña *</label>
+                <label htmlFor="confirmar-contrasena">
+                  Confirmar Contraseña <span className="required-asterisk">*</span>
+                </label>
                 <div className="password-wrap">
                   <input
                     id="confirmar-contrasena"
@@ -302,9 +233,15 @@ function Register() {
                   <button
                     type="button"
                     className="toggle-pass"
+                    tabIndex={0}
+                    aria-label={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                     onClick={() => setShowConfirmPassword((prev) => !prev)}
                   >
-                    {showConfirmPassword ? 'Ocultar' : 'Mostrar'}
+                    <img
+                      src={showConfirmPassword ? visibilityOffIcon : visibilityIcon}
+                      alt={showConfirmPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                      style={{ width: 22, height: 22, filter: 'grayscale(1) brightness(0.6)' }}
+                    />
                   </button>
                 </div>
                 <p className="field-error">{getError('confirmarContrasena')}</p>
@@ -331,6 +268,7 @@ function Register() {
             </aside>
 
             <p className={`success-message full-span ${success ? 'is-visible' : ''}`}>{success}</p>
+            {apiError && <p className="field-error full-span" style={{textAlign: 'center'}}>{apiError}</p>}
 
             <div className="full-span actions-row">
               <button className="auth-button" type="submit">
@@ -340,7 +278,7 @@ function Register() {
           </form>
 
           <p className="auth-link-row">
-            Ya tienes cuenta? <Link to="/login">Inicia sesión</Link>
+            ¿Ya tienes una Cuenta? <Link to="/login">Inicia Sesión</Link>
           </p>
         </section>
       </section>

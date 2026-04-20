@@ -2,7 +2,7 @@
 import React from 'react';
 import { Routes, Route } from 'react-router-dom';
 import './styles/main.css';
-import { Welcome, Login, Register, Home, Inventory, Profile, Sales, Suppliers, Settings, Help } from './routes';
+import { Welcome, Login, Register, Home, Inventory, Profile, Sales, Suppliers, Settings, Help, Recuperar } from './routes';
 
 function App() {
   return (
@@ -17,6 +17,7 @@ function App() {
       <Route path="/dashboard/proveedores" element={<Suppliers />} />
       <Route path="/dashboard/configuracion" element={<Settings />} />
       <Route path="/dashboard/ayuda" element={<Help />} />
+      <Route path="/recuperar" element={<Recuperar />} />
     </Routes>
   );
 }

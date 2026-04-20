@@ -9,3 +9,5 @@ export { default as Sales } from './Sales';
 export { default as Suppliers } from './Suppliers';
 export { default as Settings } from './Settiings';
 export { default as Help } from './Help';
+
+export { default as Recuperar } from './Recuperar';

@@ -1,3 +1,26 @@
+/* Botón especial para volver a inicio */
+.volver-btn {
+  margin-top: 0.5rem;
+  margin-bottom: 0.5rem;
+  padding: 0.7rem 0;
+  border-radius: 1.2rem;
+  border: none;
+  background: #00bfa0;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.08rem;
+  cursor: pointer;
+  box-shadow: 0 0.125rem 0.5rem #0001;
+  width: 100%;
+  text-align: center;
+  display: block;
+  transition: background 0.2s, color 0.2s, transform 0.18s cubic-bezier(.4,1.5,.5,1);
+}
+.volver-btn:hover, .volver-btn:focus {
+  background: #009e85;
+  color: #fff;
+  transform: translateY(-3px) scale(1.03);
+}
 /* Estilos para la página de login */
 .login-bg {
   min-height: 100vh;
@@ -38,21 +61,24 @@
 
 .login-label {
   font-size: 1rem;
-  color: #222;
+  color: #000376; /* azul */
   font-weight: 600;
-  margin-bottom: 0.2rem;
+  margin-bottom: 0; /* aún más junto al input */
 }
 
 .login-input {
   padding: 0.7rem 1rem;
   border-radius: 0.8rem;
-  border: 1.5px solid #00bfa0;
+  border: none; /* sin bordes */
   font-size: 1rem;
   outline: none;
-  transition: border 0.2s;
+  transition: box-shadow 0.2s, background-color 0.2s;
+  margin-bottom: 0.04rem; /* aún menos espacio debajo del input */
+  background: #fff;
 }
 .login-input:focus {
-  border: 1.5px solid #000c78;
+  box-shadow: 0 0 0 2px #00bfa0;
+  background: #fff;
 }
 
 .login-btn {
@@ -81,11 +107,30 @@
   text-align: center;
 }
 .login-link a {
-  color: #00bfa0;
+  color: #000376 !important; /* azul */
   font-weight: 600;
   text-decoration: none;
   margin-left: 0.3rem;
+  transition: text-decoration 0.2s;
 }
 .login-link a:hover {
+  color: #000376 !important;
+  text-decoration: underline;
+}
+
+/* Link de "¿Olvidaste tu Contraseña?" */
+.forgot-link {
+  display: block;
+  margin-top: 0.05rem;
+  margin-bottom: 0.18rem;
+  font-size: 0.93rem;
+  color: #000c78;
+  text-align: right;
+  text-decoration: none;
+  font-weight: 500;
+  transition: text-decoration 0.18s;
+  padding-right: 2px;
+}
+.forgot-link:hover {
   text-decoration: underline;
 }

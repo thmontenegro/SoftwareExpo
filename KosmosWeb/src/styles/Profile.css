@@ -1,0 +1,70 @@
+/* Estilos para el perfil de usuario */
+.profile-container {
+  background: #fff;
+  border-radius: 1.5rem;
+  box-shadow: 0 0.5rem 2rem #0002;
+  padding: 2.5rem 2.2rem 2rem 2.2rem;
+  min-width: 340px;
+  max-width: 420px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.profile-title {
+  font-family: 'Space Grotesk', sans-serif;
+  font-size: 1.7rem;
+  font-weight: 700;
+  color: #000c78;
+  margin-bottom: 1.5rem;
+  text-align: center;
+}
+.profile-form {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 1.1rem;
+}
+.profile-label {
+  font-size: 1rem;
+  color: #000376;
+  font-weight: 600;
+}
+.profile-input {
+  padding: 0.7rem 1rem;
+  border-radius: 0.8rem;
+  border: 1px solid #d9d9d9;
+  font-size: 1rem;
+  outline: none;
+  background: #fff;
+}
+.profile-btn {
+  margin-top: 1.2rem;
+  padding: 0.7rem 0;
+  border-radius: 1.2rem;
+  border: none;
+  background: #00bfa0;
+  color: #fff;
+  font-weight: 700;
+  font-size: 1.1rem;
+  cursor: pointer;
+  box-shadow: 0 0.125rem 0.5rem #0002;
+  transition: background 0.2s, transform 0.18s cubic-bezier(.4,1.5,.5,1);
+}
+.profile-btn:hover, .profile-btn:focus {
+  background: #000c78;
+  color: #fff;
+  transform: translateY(-4px);
+}
+.profile-success {
+  color: #00bfa0;
+  text-align: center;
+  margin-top: 1rem;
+  font-weight: 600;
+}
+.profile-error {
+  color: #c00;
+  text-align: center;
+  margin-top: 1rem;
+  font-weight: 600;
+}
