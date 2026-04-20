@@ -1,12 +1,13 @@
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyra.png';
+import notificationIcon from '../assets/icons/notificacion.svg';
 import '../styles/Sales.css';
 
 const salesMetrics = [
-  { label: 'Ventas hoy', value: '$12,430', delta: '+14%' },
-  { label: 'Tickets cerrados', value: '84', delta: '+9' },
-  { label: 'Promedio por ticket', value: '$148', delta: '+5.2%' },
-  { label: 'Conversion', value: '37%', delta: '+3.1%' },
+  { label: 'Ventas del dia', value: '84', detail: '12 cierres en la ultima hora' },
+  { label: 'Ingresos generados', value: '$12,430', detail: '+14% frente a ayer' },
+  { label: 'Ticket promedio', value: '$148', detail: '$11 por encima del objetivo' },
+  { label: 'Productos vendidos', value: '296', detail: '5 SKU lideran la demanda' },
 ];
 
 const salesRows = [
@@ -18,39 +19,58 @@ const salesRows = [
 ];
 
 const recentSales = [
-  { id: 'V-21091', amount: '$3,960', time: 'hace 20 min' },
-  { id: 'V-21090', amount: '$2,070', time: 'hace 1 h' },
-  { id: 'V-21089', amount: '$1,760', time: 'hace 2 h' },
+  { id: 'V-21091', amount: '$3,960', detail: 'TechNova - hace 20 min' },
+  { id: 'V-21090', amount: '$2,070', detail: 'Electra SA - hace 1 h' },
+  { id: 'V-21089', amount: '$1,760', detail: 'Mercado Uno - hace 2 h' },
 ];
 
-const featuredProducts = ['Sensor XR-12', 'Control Helix', 'Cable Flux'];
+const topProducts = [
+  { product: 'Sensor XR-12', units: '48 unidades hoy' },
+  { product: 'Cable Flux', units: '44 unidades hoy' },
+  { product: 'Control Helix', units: '31 unidades hoy' },
+];
 
 function Sales() {
   return (
     <main className="sales-page">
       <Navbar />
       <section className="sales-content">
-        <header className="sales-header">
-          <div>
-            <h1>Ventas</h1>
-            <p>Monitorea resultados comerciales y prioriza las mejores oportunidades.</p>
+        <header className="sales-topbar">
+          <div className="sales-topbar-search">
+            <input type="search" placeholder="Buscar en ventas..." />
           </div>
-          <button type="button" className="sales-primary-btn">Registrar venta</button>
+          <div className="sales-topbar-actions">
+            <button type="button" className="sales-notification-btn" aria-label="Notificaciones">
+              <img src={notificationIcon} alt="Notificaciones" />
+              <span className="sales-notification-dot" />
+            </button>
+            <button type="button" className="sales-lyra-chip">
+              <img src={lyraIcon} alt="Lyra" />
+              <span>Lyra</span>
+            </button>
+          </div>
+        </header>
+
+        <header className="sales-header">
+          <h1>Ventas</h1>
+          <p>Seguimiento de resultados comerciales, tickets e ingresos diarios</p>
         </header>
 
         <section className="sales-toolbar">
-          <input type="search" placeholder="Buscar por cliente, producto o ID..." />
-          <select defaultValue="hoy" aria-label="Filtro por periodo">
-            <option value="hoy">Hoy</option>
+          <input type="search" placeholder="Buscar cliente o ID de venta" />
+          <select defaultValue="semana" aria-label="Filtro por periodo">
             <option value="semana">Esta semana</option>
             <option value="mes">Este mes</option>
+            <option value="3meses">Ultimos 3 meses</option>
+            <option value="6meses">Ultimos 6 meses</option>
           </select>
           <select defaultValue="todos" aria-label="Filtro por canal">
-            <option value="todos">Todos los canales</option>
+            <option value="todos">Canal</option>
             <option value="online">Online</option>
             <option value="tienda">Tienda</option>
             <option value="distribuidor">Distribuidor</option>
           </select>
+          <button type="button" className="sales-primary-btn">Registrar venta</button>
         </section>
 
         <section className="sales-metrics">
@@ -58,7 +78,7 @@ function Sales() {
             <article key={metric.label} className="sales-metric-card">
               <span>{metric.label}</span>
               <strong>{metric.value}</strong>
-              <small>{metric.delta}</small>
+              <small>{metric.detail}</small>
             </article>
           ))}
         </section>
@@ -66,7 +86,7 @@ function Sales() {
         <section className="sales-grid">
           <article className="sales-panel">
             <div className="sales-panel-head">
-              <h2>Ventas registradas</h2>
+              <h2>Historial de ventas</h2>
               <span>{salesRows.length} movimientos</span>
             </div>
             <div className="sales-table-wrap">
@@ -80,18 +100,22 @@ function Sales() {
                     <th>Total</th>
                     <th>Fecha</th>
                     <th>Canal</th>
+                    <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {salesRows.map((sale) => (
-                    <tr key={sale.id}>
-                      <td>{sale.id}</td>
-                      <td>{sale.client}</td>
-                      <td>{sale.product}</td>
-                      <td>{sale.quantity}</td>
-                      <td>{sale.total}</td>
-                      <td>{sale.date}</td>
-                      <td>{sale.channel}</td>
+                  {salesRows.map((item) => (
+                    <tr key={item.id}>
+                      <td>{item.id}</td>
+                      <td>{item.client}</td>
+                      <td>{item.product}</td>
+                      <td>{item.quantity}</td>
+                      <td>{item.total}</td>
+                      <td>{item.date}</td>
+                      <td>{item.channel}</td>
+                      <td>
+                        <button type="button" className="sales-action-btn">Ver detalle</button>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -101,13 +125,25 @@ function Sales() {
 
           <aside className="sales-sidepanel">
             <div className="sales-side-card">
-              <h3>Ultimas ventas</h3>
+              <h3>Ventas recientes</h3>
               <ul>
                 {recentSales.map((item) => (
                   <li key={item.id}>
-                    <span>{item.id}</span>
-                    <strong>{item.amount}</strong>
-                    <small>{item.time}</small>
+                    <strong>{item.id}</strong>
+                    <span>{item.amount}</span>
+                    <small>{item.detail}</small>
+                  </li>
+                ))}
+              </ul>
+            </div>
+
+            <div className="sales-side-card">
+              <h3>Productos mas vendidos</h3>
+              <ul>
+                {topProducts.map((item) => (
+                  <li key={item.product}>
+                    <strong>{item.product}</strong>
+                    <small>{item.units}</small>
                   </li>
                 ))}
               </ul>
@@ -118,13 +154,8 @@ function Sales() {
                 <img src={lyraIcon} alt="Lyra" />
                 <span>Lyra - Recomendaciones</span>
               </div>
-              <p>Prioriza stock de productos con mejor traccion para sostener el crecimiento semanal.</p>
-              <h4>Productos destacados</h4>
-              <ul>
-                {featuredProducts.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
+              <p>Refuerza promociones en Sensor XR-12 y Cable Flux para aumentar margen durante el cierre semanal.</p>
+              <button type="button">Ver recomendaciones</button>
             </div>
           </aside>
         </section>
@@ -134,5 +165,3 @@ function Sales() {
 }
 
 export default Sales;
-
-

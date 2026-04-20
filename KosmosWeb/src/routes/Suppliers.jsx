@@ -1,26 +1,27 @@
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyra.png';
+import notificationIcon from '../assets/icons/notificacion.svg';
 import '../styles/Suppliers.css';
 
 const supplierMetrics = [
-  { label: 'Proveedores activos', value: '126', delta: '+8 este mes' },
-  { label: 'Entrega puntual', value: '94%', delta: '+2.1%' },
-  { label: 'Orden promedio', value: '$4,820', delta: '+11.4%' },
-  { label: 'Riesgo alto', value: '7', delta: '-3' },
+  { label: 'Total de proveedores', value: '142', detail: 'Incluye 9 nuevos este trimestre' },
+  { label: 'Proveedores activos', value: '126', detail: '88% del total en operacion' },
+  { label: 'Nuevos este mes', value: '11', detail: '4 onboarding completados hoy' },
+  { label: 'Con productos criticos', value: '7', detail: 'Requieren reposicion inmediata' },
 ];
 
 const suppliers = [
-  { name: 'Nova Distribuciones', category: 'Tecnologia', contact: 'Ana Ruiz', orders: 42, lastOrder: '18 Abr 2026', status: 'activo' },
-  { name: 'Aurum Components', category: 'Electronica', contact: 'Luis Mena', orders: 31, lastOrder: '16 Abr 2026', status: 'revision' },
-  { name: 'Verde Supply Co.', category: 'Empaques', contact: 'Carmen Diaz', orders: 24, lastOrder: '14 Abr 2026', status: 'activo' },
-  { name: 'Delta Logistics', category: 'Transporte', contact: 'Hector Lobo', orders: 19, lastOrder: '11 Abr 2026', status: 'activo' },
-  { name: 'Icarus Parts', category: 'Repuestos', contact: 'Mario Navas', orders: 11, lastOrder: '08 Abr 2026', status: 'pausado' },
+  { name: 'Nova Distribuciones', phone: '+505 8890 1212', email: 'contacto@novadis.com', address: 'Managua, Nicaragua', status: 'activo' },
+  { name: 'Aurum Components', phone: '+505 7990 4200', email: 'ventas@aurumcomp.com', address: 'Leon, Nicaragua', status: 'activo' },
+  { name: 'Verde Supply Co.', phone: '+505 8722 1200', email: 'soporte@verdesupply.com', address: 'Granada, Nicaragua', status: 'activo' },
+  { name: 'Delta Logistics', phone: '+505 9455 3200', email: 'logistica@deltalgt.com', address: 'Masaya, Nicaragua', status: 'revision' },
+  { name: 'Icarus Parts', phone: '+505 6112 9988', email: 'operaciones@icarusparts.com', address: 'Esteli, Nicaragua', status: 'inactivo' },
 ];
 
 const frequentSuppliers = [
-  { name: 'Nova Distribuciones', frequency: '10 ordenes / mes', reliability: '96%' },
-  { name: 'Aurum Components', frequency: '8 ordenes / mes', reliability: '93%' },
-  { name: 'Verde Supply Co.', frequency: '7 ordenes / mes', reliability: '95%' },
+  { name: 'Nova Distribuciones', purchases: '14 compras / mes', lastOrder: 'Pedido: 19 Abr 2026' },
+  { name: 'Aurum Components', purchases: '11 compras / mes', lastOrder: 'Pedido: 17 Abr 2026' },
+  { name: 'Verde Supply Co.', purchases: '9 compras / mes', lastOrder: 'Pedido: 15 Abr 2026' },
 ];
 
 function Suppliers() {
@@ -28,29 +29,50 @@ function Suppliers() {
     <main className="suppliers-page">
       <Navbar />
       <section className="suppliers-content">
+        <header className="suppliers-topbar">
+          <div className="suppliers-topbar-search">
+            <input type="search" placeholder="Buscar en proveedores..." />
+          </div>
+          <div className="suppliers-topbar-actions">
+            <button type="button" className="suppliers-notification-btn" aria-label="Notificaciones">
+              <img src={notificationIcon} alt="Notificaciones" />
+              <span className="suppliers-notification-dot" />
+            </button>
+            <button type="button" className="suppliers-lyra-chip">
+              <img src={lyraIcon} alt="Lyra" />
+              <span>Lyra</span>
+            </button>
+          </div>
+        </header>
+
         <header className="suppliers-header">
           <div>
             <h1>Proveedores</h1>
-            <p>Gestiona tu red de abastecimiento y detecta oportunidades de mejora.</p>
+            <p>Gestion de aliados comerciales y abastecimiento</p>
           </div>
-          <button type="button" className="suppliers-primary-btn">Agregar proveedor</button>
         </header>
 
         <section className="suppliers-toolbar">
-          <input type="search" placeholder="Buscar por proveedor, contacto o categoria..." />
-          <select defaultValue="todos" aria-label="Filtro por estado">
-            <option value="todos">Todos los estados</option>
-            <option value="activo">Activos</option>
-            <option value="revision">En revision</option>
-            <option value="pausado">Pausados</option>
+          <input type="search" placeholder="Buscar proveedor" />
+          <select defaultValue="" aria-label="Filtro por ubicacion">
+            <option value="" disabled hidden>Ubicaciones</option>
+            <option value="managua">Managua</option>
+            <option value="leon">Leon</option>
+            <option value="granada">Granada</option>
+            <option value="masaya">Masaya</option>
+            <option value="esteli">Esteli</option>
+            <option value="chinandega">Chinandega</option>
+            <option value="matagalpa">Matagalpa</option>
+            <option value="jinotepe">Jinotepe</option>
           </select>
           <select defaultValue="todas" aria-label="Filtro por categoria">
-            <option value="todas">Todas las categorias</option>
+            <option value="todas">Categoria</option>
             <option value="tecnologia">Tecnologia</option>
             <option value="electronica">Electronica</option>
             <option value="empaques">Empaques</option>
             <option value="transporte">Transporte</option>
           </select>
+          <button type="button" className="suppliers-primary-btn">Agregar proveedor</button>
         </section>
 
         <section className="suppliers-metrics">
@@ -58,7 +80,7 @@ function Suppliers() {
             <article key={metric.label} className="suppliers-metric-card">
               <span>{metric.label}</span>
               <strong>{metric.value}</strong>
-              <small>{metric.delta}</small>
+              <small>{metric.detail}</small>
             </article>
           ))}
         </section>
@@ -66,7 +88,7 @@ function Suppliers() {
         <section className="suppliers-grid">
           <article className="suppliers-panel">
             <div className="suppliers-panel-head">
-              <h2>Directorio principal</h2>
+              <h2>Directorio de proveedores</h2>
               <span>{suppliers.length} registros</span>
             </div>
             <div className="suppliers-table-wrap">
@@ -74,23 +96,25 @@ function Suppliers() {
                 <thead>
                   <tr>
                     <th>Proveedor</th>
-                    <th>Categoria</th>
-                    <th>Contacto</th>
-                    <th>Ordenes</th>
-                    <th>Ultima orden</th>
+                    <th>Telefono</th>
+                    <th>Correo</th>
+                    <th>Direccion</th>
                     <th>Estado</th>
+                    <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {suppliers.map((supplier) => (
                     <tr key={supplier.name}>
                       <td>{supplier.name}</td>
-                      <td>{supplier.category}</td>
-                      <td>{supplier.contact}</td>
-                      <td>{supplier.orders}</td>
-                      <td>{supplier.lastOrder}</td>
+                      <td>{supplier.phone}</td>
+                      <td>{supplier.email}</td>
+                      <td>{supplier.address}</td>
                       <td>
                         <span className={`suppliers-status ${supplier.status}`}>{supplier.status}</span>
+                      </td>
+                      <td>
+                        <button type="button" className="suppliers-action-btn">Ver detalle</button>
                       </td>
                     </tr>
                   ))}
@@ -106,8 +130,8 @@ function Suppliers() {
                 {frequentSuppliers.map((supplier) => (
                   <li key={supplier.name}>
                     <strong>{supplier.name}</strong>
-                    <span>{supplier.frequency}</span>
-                    <small>Confiabilidad: {supplier.reliability}</small>
+                    <span>{supplier.purchases}</span>
+                    <small>{supplier.lastOrder}</small>
                   </li>
                 ))}
               </ul>
@@ -118,8 +142,8 @@ function Suppliers() {
                 <img src={lyraIcon} alt="Lyra" />
                 <span>Lyra - Recomendaciones</span>
               </div>
-              <p>Centraliza ordenes con los 3 proveedores con mejor puntualidad para reducir retrasos en un 12%.</p>
-              <button type="button">Ver plan sugerido</button>
+              <p>Consolida compras con Nova y Verde Supply para reducir costos logisticos y mejorar tiempos de entrega.</p>
+              <button type="button">Ver recomendaciones</button>
             </div>
           </aside>
         </section>
