@@ -1,3 +1,6 @@
+.auth-link-blue {
+  color: #000376;
+}
 @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap');
 
 .auth-page,
@@ -22,7 +25,7 @@ body,
   align-items: center;
   justify-content: center;
   padding: 16px 8px;
-  background: linear-gradient(180deg, #00c5a1 0%, #0f8ba9 55%, #000376 100%);
+  background: linear-gradient(to bottom, #00bfa0, #000476);
 }
 
 .auth-shell {
@@ -130,6 +133,8 @@ label[for="confirmar-contrasena"] {
   font-weight: 500;
   transition: box-shadow 0.2s, background-color 0.2s;
   margin-bottom: 0.04rem; /* aún menos espacio debajo del input */
+  padding-left: 0.5rem;
+  padding-right: 0.5rem;
 }
 
 .field-group input:focus {
@@ -317,7 +322,7 @@ label[for="confirmar-contrasena"] {
   margin: 12px 0 0;
   text-align: center;
   font-size: 0.88rem;
-  color: #425068;
+  color: #000376;
   font-weight: 500;
 }
 

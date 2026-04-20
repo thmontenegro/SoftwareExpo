@@ -1,3 +1,37 @@
+.input-password-wrapper {
+  position: relative;
+  width: 100%;
+  display: flex;
+  align-items: center;
+}
+.login-input.password-input {
+  padding-right: 2.7rem;
+  box-sizing: border-box;
+  margin-bottom: 0.04rem;
+}
+.input-icon-btn {
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  cursor: pointer;
+  height: 24px;
+  width: 24px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 3;
+  /* Ensure it does not affect layout */
+  flex-shrink: 0;
+}
+.input-icon-btn:focus {
+  outline: none;
+  box-shadow: none;
+}
 /* Botón especial para volver a inicio */
 .volver-btn {
   margin-top: 0.5rem;
@@ -28,7 +62,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, #00bfa0 0%, #000476 100%);
+  background: linear-gradient(to bottom, #00bfa0, #000476);
 }
 
 .login-card {

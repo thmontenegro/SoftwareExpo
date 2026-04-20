@@ -277,7 +277,7 @@ function Register() {
             </div>
           </form>
 
-          <p className="auth-link-row">
+          <p className="auth-link-row auth-link-blue">
             ¿Ya tienes una Cuenta? <Link to="/login">Inicia Sesión</Link>
           </p>
         </section>
