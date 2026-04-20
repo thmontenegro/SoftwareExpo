@@ -10,6 +10,7 @@ function Profile() {
 		last_name: '',
 		email: '',
 	});
+	const [businesses, setBusinesses] = useState([]);
 	const [loading, setLoading] = useState(true);
 	const [success, setSuccess] = useState('');
 	const [error, setError] = useState('');
@@ -19,11 +20,8 @@ function Profile() {
 			setLoading(true);
 			try {
 				const response = await getProfile();
-				// Soportar respuesta con { success, message, ...userData }
 				let user = response;
-				// Si viene success/message, extraer los campos reales
 				if ('success' in response || 'message' in response) {
-					// Si los datos vienen anidados, buscar el objeto con email
 					user = Object.values(response).find(
 						v => v && typeof v === 'object' && 'email' in v && 'name' in v
 					) || response;
@@ -33,6 +31,9 @@ function Profile() {
 					last_name: user.last_name || '',
 					email: user.email || '',
 				});
+				// Negocios: buscar en user.businesses, user.negocios, o user.business_list
+				const biz = user.businesses || user.negocios || user.business_list || [];
+				setBusinesses(Array.isArray(biz) ? biz : []);
 				setError('');
 			} catch (err) {
 				setError('No se pudo cargar la información del usuario.');
@@ -62,54 +63,82 @@ function Profile() {
 		}
 	};
 
-	return (
-		<main style={{ minHeight: '100vh', width: '100vw', background: 'linear-gradient(to bottom, #00bfa0, #000476)', display: 'flex' }}>
-			<Navbar />
-			<section style={{ flex: 1, marginLeft: '8.25rem', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-				<div className="profile-container" style={{ minWidth: 420, maxWidth: 700, width: '100%', padding: '3.5rem 3rem 2.5rem 3rem' }}>
-					<div className="profile-title">Mi Perfil</div>
-					{loading ? (
-						<div style={{ color: '#000c78', textAlign: 'center', fontWeight: 500 }}>Cargando...</div>
-					) : (
-						<form className="profile-form" onSubmit={handleSubmit} autoComplete="on">
-							<label className="profile-label" htmlFor="profile-name">Nombre</label>
-							<input
-								className="profile-input"
-								id="profile-name"
-								name="name"
-								type="text"
-								value={form.name}
-								onChange={handleChange}
-								required
-							/>
-							<label className="profile-label" htmlFor="profile-lastname">Apellido</label>
-							<input
-								className="profile-input"
-								id="profile-lastname"
-								name="last_name"
-								type="text"
-								value={form.last_name}
-								onChange={handleChange}
-								required
-							/>
-							<label className="profile-label" htmlFor="profile-email">Correo electrónico</label>
-							<input
-								className="profile-input"
-								id="profile-email"
-								name="email"
-								type="email"
-								value={form.email}
-								onChange={handleChange}
-								required
-							/>
-							<button className="profile-btn" type="submit">Guardar cambios</button>
-							{success && <div className="profile-success">{success}</div>}
-							{error && <div className="profile-error">{error}</div>}
-						</form>
-					)}
-				</div>
-			</section>
-		</main>
+		return (
+			<main className="profile-bg">
+				<Navbar />
+				<section className="profile-main-section">
+					<div className="profile-container">
+						<div className="profile-title">Mi Perfil</div>
+						{loading ? (
+							<div className="profile-loading">Cargando...</div>
+						) : (
+							<form className="profile-form" onSubmit={handleSubmit} autoComplete="on">
+								<div className="profile-row-labels">
+									<label className="profile-label" htmlFor="profile-name">Nombre</label>
+									<label className="profile-label" htmlFor="profile-lastname">Apellido</label>
+								</div>
+								<div className="profile-row-inputs">
+									<input
+										className="profile-input"
+										id="profile-name"
+										name="name"
+										type="text"
+										value={form.name}
+										onChange={handleChange}
+										required
+									/>
+									<input
+										className="profile-input"
+										id="profile-lastname"
+										name="last_name"
+										type="text"
+										value={form.last_name}
+										onChange={handleChange}
+										required
+									/>
+								</div>
+								<div className="profile-email-block">
+									<label className="profile-label" htmlFor="profile-email">Correo Electrónico</label>
+									<input
+										className="profile-input"
+										id="profile-email"
+										name="email"
+										type="email"
+										value={form.email}
+										onChange={handleChange}
+										required
+									/>
+								</div>
+								<button className="profile-btn" type="submit">Guardar cambios</button>
+								{success && <div className="profile-success">{success}</div>}
+								{error && <div className="profile-error">{error}</div>}
+							</form>
+						)}
+						<hr className="profile-divider" />
+						<div className="profile-subtitle">Negocios</div>
+						<div className="profile-business-block">
+							<label className="profile-label" htmlFor="profile-businesses">Mis Negocios</label>
+							{businesses.length > 0 ? (
+								<select
+									id="profile-businesses"
+									className="profile-input profile-business-select"
+									multiple
+									value={businesses.map(b => b.id || b._id || b.business_id || b.name)}
+									readOnly
+								>
+									{businesses.map((b, idx) => (
+										<option key={b.id || b._id || b.business_id || idx} value={b.id || b._id || b.business_id || b.name}>
+											{b.name || b.nombre || b.business_name || 'Negocio'}
+										</option>
+									))}
+								</select>
+							) : (
+								<div className="profile-no-business">No tienes negocios registrados aún</div>
+							)}
+						</div>
+					</div>
+				</section>
+			</main>
 	);
 }
 
