@@ -1,3 +1,36 @@
+/* Fila para el botón de logout */
+.profile-logout-row {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-top: 2.5rem;
+}
+.profile-logout-btn {
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+.profile-logout-icon {
+  width: 38px;
+  height: 38px;
+  filter: invert(22%) sepia(99%) saturate(7492%) hue-rotate(357deg) brightness(97%) contrast(119%);
+  transition: filter 0.18s;
+}
+.profile-logout-btn:hover .profile-logout-icon,
+.profile-logout-btn:focus .profile-logout-icon {
+  filter: invert(32%) sepia(99%) saturate(7492%) hue-rotate(357deg) brightness(90%) contrast(140%);
+}
+/* Botón de logout en la parte baja */
+.profile-logout-btn img {
+  filter: invert(22%) sepia(99%) saturate(7492%) hue-rotate(357deg) brightness(97%) contrast(119%);
+  /* Rojo fuerte */
+  transition: filter 0.18s;
+}
+.profile-logout-btn:hover img,
+.profile-logout-btn:focus img {
+  filter: invert(32%) sepia(99%) saturate(7492%) hue-rotate(357deg) brightness(90%) contrast(140%);
+}
 /* Fondo y layout principal */
 .profile-bg {
   min-height: 100vh;

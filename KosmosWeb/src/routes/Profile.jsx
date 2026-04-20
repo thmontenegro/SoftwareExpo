@@ -2,10 +2,18 @@ import Navbar from '../components/Navbar';
 import { useState, useEffect } from 'react';
 import '../styles/Profile.css';
 import { getProfile, updateUser } from '../api/users';
+import { logout } from '../api/auth';
+import logoutIcon from '../assets/icons/logout.svg';
+import { useNavigate } from 'react-router-dom';
 
 function Profile() {
-	// No necesitamos userId, el backend lo toma del token
+	const navigate = useNavigate();
 	const [form, setForm] = useState({
+		name: '',
+		last_name: '',
+		email: '',
+	});
+	const [originalForm, setOriginalForm] = useState({
 		name: '',
 		last_name: '',
 		email: '',
@@ -26,11 +34,13 @@ function Profile() {
 						v => v && typeof v === 'object' && 'email' in v && 'name' in v
 					) || response;
 				}
-				setForm({
+				const userForm = {
 					name: user.name || '',
 					last_name: user.last_name || '',
 					email: user.email || '',
-				});
+				};
+				setForm(userForm);
+				setOriginalForm(userForm);
 				// Negocios: buscar en user.businesses, user.negocios, o user.business_list
 				const biz = user.businesses || user.negocios || user.business_list || [];
 				setBusinesses(Array.isArray(biz) ? biz : []);
@@ -50,25 +60,37 @@ function Profile() {
 		setError('');
 	};
 
+	const isFormChanged = () => {
+		return (
+			form.name !== originalForm.name ||
+			form.last_name !== originalForm.last_name ||
+			form.email !== originalForm.email
+		);
+	};
+
 	const handleSubmit = async (e) => {
 		e.preventDefault();
 		setSuccess('');
 		setError('');
+		if (!isFormChanged()) {
+			setSuccess('No hay nada que actualizar');
+			return;
+		}
 		try {
-			// Actualizar perfil usando el endpoint de perfil
 			await updateUser('profile', form);
 			setSuccess('Perfil actualizado correctamente.');
+			setOriginalForm(form);
 		} catch (err) {
 			setError('No se pudo actualizar el perfil.');
 		}
 	};
 
 		return (
-			<main className="profile-bg">
-				<Navbar />
-				<section className="profile-main-section">
-					<div className="profile-container">
-						<div className="profile-title">Mi Perfil</div>
+		<main className="profile-bg">
+			<Navbar />
+			<section className="profile-main-section">
+				<div className="profile-container">
+					  <div className="profile-title">Mi Perfil</div>
 						{loading ? (
 							<div className="profile-loading">Cargando...</div>
 						) : (
@@ -135,6 +157,20 @@ function Profile() {
 							) : (
 								<div className="profile-no-business">No tienes negocios registrados aún</div>
 							)}
+						</div>
+						{/* Logout icon at the bottom */}
+						<div className="profile-logout-row">
+							<button
+								type="button"
+								className="profile-logout-btn"
+								title="Cerrar sesión"
+								onClick={() => {
+									logout();
+									navigate('/');
+								}}
+							>
+								<img src={logoutIcon} alt="Cerrar sesión" className="profile-logout-icon" />
+							</button>
 						</div>
 					</div>
 				</section>
