@@ -240,6 +240,15 @@
   border-collapse: collapse;
 }
 
+.sales-col-id { width: 10%; }
+.sales-col-client { width: 16%; }
+.sales-col-product { width: 18%; }
+.sales-col-quantity { width: 11%; }
+.sales-col-total { width: 12%; }
+.sales-col-date { width: 13%; }
+.sales-col-channel { width: 12%; }
+.sales-col-actions { width: 8%; }
+
 .sales-panel th,
 .sales-panel td {
   text-align: left;
@@ -254,6 +263,11 @@
   color: #4b5a8f;
   font-weight: 600;
   font-size: 0.76rem;
+}
+
+.sales-cell-quantity,
+.sales-cell-total {
+  white-space: nowrap;
 }
 
 .sales-action-btn {

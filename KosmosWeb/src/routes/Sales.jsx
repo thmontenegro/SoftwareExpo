@@ -91,29 +91,39 @@ function Sales() {
             </div>
             <div className="sales-table-wrap">
               <table>
+                <colgroup>
+                  <col className="sales-col-id" />
+                  <col className="sales-col-client" />
+                  <col className="sales-col-product" />
+                  <col className="sales-col-quantity" />
+                  <col className="sales-col-total" />
+                  <col className="sales-col-date" />
+                  <col className="sales-col-channel" />
+                  <col className="sales-col-actions" />
+                </colgroup>
                 <thead>
                   <tr>
-                    <th>ID</th>
-                    <th>Cliente</th>
-                    <th>Producto</th>
-                    <th>Cantidad</th>
-                    <th>Total</th>
-                    <th>Fecha</th>
-                    <th>Canal</th>
-                    <th>Acciones</th>
+                    <th className="sales-cell-id">ID</th>
+                    <th className="sales-cell-client">Cliente</th>
+                    <th className="sales-cell-product">Producto</th>
+                    <th className="sales-cell-quantity">Cantidad</th>
+                    <th className="sales-cell-total">Total</th>
+                    <th className="sales-cell-date">Fecha</th>
+                    <th className="sales-cell-channel">Canal</th>
+                    <th className="sales-cell-actions">Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
                   {salesRows.map((item) => (
                     <tr key={item.id}>
-                      <td>{item.id}</td>
-                      <td>{item.client}</td>
-                      <td>{item.product}</td>
-                      <td>{item.quantity}</td>
-                      <td>{item.total}</td>
-                      <td>{item.date}</td>
-                      <td>{item.channel}</td>
-                      <td>
+                      <td className="sales-cell-id">{item.id}</td>
+                      <td className="sales-cell-client">{item.client}</td>
+                      <td className="sales-cell-product">{item.product}</td>
+                      <td className="sales-cell-quantity">{item.quantity}</td>
+                      <td className="sales-cell-total">{item.total}</td>
+                      <td className="sales-cell-date">{item.date}</td>
+                      <td className="sales-cell-channel">{item.channel}</td>
+                      <td className="sales-cell-actions">
                         <button type="button" className="sales-action-btn">Ver detalle</button>
                       </td>
                     </tr>

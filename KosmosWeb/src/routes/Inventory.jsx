@@ -1,6 +1,7 @@
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyra.png';
 import notificationIcon from '../assets/icons/notificacion.svg';
+import deleteIcon from '../assets/icons/delete.svg';
 import '../styles/Inventory.css';
 
 const inventoryMetrics = [
@@ -120,7 +121,12 @@ function Inventory() {
                         <span className={`inventory-status ${item.status}`}>{statusLabels[item.status]}</span>
                       </td>
                       <td>
-                        <button type="button" className="inventory-action-btn">Ver detalle</button>
+                        <div className="inventory-actions">
+                          <button type="button" className="inventory-action-btn">Ver detalle</button>
+                          <button type="button" className="inventory-icon-btn" aria-label={`Eliminar ${item.product}`}>
+                            <img src={deleteIcon} alt="" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

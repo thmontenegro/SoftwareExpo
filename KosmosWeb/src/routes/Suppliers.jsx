@@ -99,8 +99,6 @@ function Suppliers() {
                     <th>Telefono</th>
                     <th>Correo</th>
                     <th>Direccion</th>
-                    <th>Estado</th>
-                    <th>Acciones</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -110,12 +108,6 @@ function Suppliers() {
                       <td>{supplier.phone}</td>
                       <td>{supplier.email}</td>
                       <td>{supplier.address}</td>
-                      <td>
-                        <span className={`suppliers-status ${supplier.status}`}>{supplier.status}</span>
-                      </td>
-                      <td>
-                        <button type="button" className="suppliers-action-btn">Ver detalle</button>
-                      </td>
                     </tr>
                   ))}
                 </tbody>
