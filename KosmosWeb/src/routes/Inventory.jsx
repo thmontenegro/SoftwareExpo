@@ -2,8 +2,9 @@ import { useEffect, useMemo, useState } from 'react';
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
+import closeIcon from '../assets/icons/close.svg';
 import deleteIcon from '../assets/icons/delete.svg';
-import { getMyBusinesses, getProductsByBusiness } from '../api/users';
+import { createProduct, getMyBusinesses, getProductsByBusiness, getSuppliersByBusiness } from '../api/users';
 import '../styles/Inventory.css';
 
 const statusLabels = {
@@ -26,91 +27,114 @@ const formatCurrency = (value) => {
 };
 
 function Inventory() {
-  const CAN_CREATE_PRODUCT = false;
+  const CAN_CREATE_PRODUCT = true;
   const [products, setProducts] = useState([]);
+  const [supplierOptions, setSupplierOptions] = useState([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [stockFilter, setStockFilter] = useState('todos');
   const [isLoading, setIsLoading] = useState(true);
   const [errorState, setErrorState] = useState('');
-  const [productActionInfo, setProductActionInfo] = useState('');
+
+  const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [isSubmittingProduct, setIsSubmittingProduct] = useState(false);
+  const [productSubmitError, setProductSubmitError] = useState('');
+  const [productSubmitSuccess, setProductSubmitSuccess] = useState('');
+  const [newProductForm, setNewProductForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    cost_price: '',
+    stock_quantity: '',
+    supplier_id: '',
+  });
+
+  const fetchInventory = async () => {
+    setIsLoading(true);
+    setErrorState('');
+
+    try {
+      let businessId = localStorage.getItem('activeBusinessId') || (() => {
+        try {
+          const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null');
+          return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : '';
+        } catch (e) {
+          return '';
+        }
+      })();
+
+      if (!businessId) {
+        const businesses = await getMyBusinesses();
+        if (Array.isArray(businesses) && businesses.length > 0) {
+          const first = businesses[0];
+          businessId = String(first.business_id || first.id || first._id || first.businessId || '');
+          if (businessId) {
+            localStorage.setItem('activeBusinessId', businessId);
+            try { localStorage.setItem('activeBusiness', JSON.stringify(first)); } catch (e) {}
+          }
+        }
+      }
+
+      if (!businessId) {
+        setProducts([]);
+        setSupplierOptions([]);
+        setErrorState('No hay negocio activo seleccionado.');
+        return;
+      }
+
+      const [productsRaw, suppliersRaw] = await Promise.all([
+        getProductsByBusiness(businessId),
+        getSuppliersByBusiness(businessId).catch(() => []),
+      ]);
+
+      const list = Array.isArray(productsRaw) ? productsRaw : [];
+      const mapped = list.map((p, idx) => {
+        const stock = Number(p.stock_quantity || 0);
+        const unitPrice = Number(p.price || 0);
+        return {
+          sku: String(p.product_id || p.id || p._id || `prod-${idx}`),
+          product: p.name || 'Sin nombre',
+          description: p.description || 'Sin descripcion',
+          stock,
+          supplier: p.supplier_name || 'Sin proveedor',
+          status: getStockStatus(stock),
+          price: unitPrice,
+          createdAt: p.created_at || '',
+        };
+      });
+
+      const suppliersArray = Array.isArray(suppliersRaw) ? suppliersRaw : [];
+      const normalizedSuppliers = suppliersArray.map((s, idx) => ({
+        supplier_id: String(s.supplier_id || s.id || s._id || `sup-${idx}`),
+        name: s.name || s.supplier_name || 'Proveedor',
+      }));
+
+      setProducts(mapped);
+      setSupplierOptions(normalizedSuppliers);
+      setErrorState('');
+    } catch (err) {
+      const backendMessage = err?.response?.data?.message;
+      setProducts([]);
+      setErrorState(backendMessage || 'No se pudo cargar el inventario.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
 
-    const fetchInventory = async () => {
-      setIsLoading(true);
-      setErrorState('');
-
-      try {
-        let businessId = localStorage.getItem('activeBusinessId') || (() => {
-          try {
-            const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null');
-            return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : '';
-          } catch (e) {
-            return '';
-          }
-        })();
-
-        if (!businessId) {
-          const businesses = await getMyBusinesses();
-          if (Array.isArray(businesses) && businesses.length > 0) {
-            const first = businesses[0];
-            businessId = String(first.business_id || first.id || first._id || first.businessId || '');
-            if (businessId) {
-              localStorage.setItem('activeBusinessId', businessId);
-              try { localStorage.setItem('activeBusiness', JSON.stringify(first)); } catch (e) {}
-            }
-          }
-        }
-
-        if (!businessId) {
-          if (mounted) {
-            setProducts([]);
-            setErrorState('No hay negocio activo seleccionado.');
-          }
-          return;
-        }
-
-        const raw = await getProductsByBusiness(businessId);
-        const list = Array.isArray(raw) ? raw : [];
-
-        const mapped = list.map((p, idx) => {
-          const stock = Number(p.stock_quantity || 0);
-          const unitPrice = Number(p.price || 0);
-          return {
-            sku: String(p.product_id || p.id || p._id || `prod-${idx}`),
-            product: p.name || 'Sin nombre',
-            description: p.description || 'Sin descripcion',
-            stock,
-            supplier: p.supplier_name || 'Sin proveedor',
-            status: getStockStatus(stock),
-            price: unitPrice,
-            createdAt: p.created_at || '',
-          };
-        });
-
-        if (mounted) {
-          setProducts(mapped);
-          setErrorState('');
-        }
-      } catch (err) {
-        const backendMessage = err?.response?.data?.message;
-        if (mounted) {
-          setProducts([]);
-          setErrorState(backendMessage || 'No se pudo cargar el inventario.');
-        }
-      } finally {
-        if (mounted) setIsLoading(false);
-      }
+    const run = async () => {
+      if (!mounted) return;
+      await fetchInventory();
     };
 
-    fetchInventory();
+    run();
 
     const onActiveBusiness = (event) => {
       if (!mounted) return;
       const nextBusinessId = event?.detail;
       if (nextBusinessId) localStorage.setItem('activeBusinessId', String(nextBusinessId));
-      fetchInventory();
+      run();
     };
 
     window.addEventListener('activeBusinessChanged', onActiveBusiness);
@@ -174,6 +198,78 @@ function Inventory() {
     ];
   }, [products, filteredRows.length]);
 
+  const openAddProductModal = () => {
+    setProductSubmitError('');
+    setProductSubmitSuccess('');
+    setNewProductForm({
+      name: '',
+      description: '',
+      price: '',
+      cost_price: '',
+      stock_quantity: '',
+      supplier_id: '',
+    });
+    setShowAddProductModal(true);
+  };
+
+  const closeAddProductModal = () => {
+    setShowAddProductModal(false);
+    setIsSubmittingProduct(false);
+    setProductSubmitError('');
+    setProductSubmitSuccess('');
+  };
+
+  const submitNewProduct = async (event) => {
+    event.preventDefault();
+
+    const payload = {
+      name: newProductForm.name.trim(),
+      description: newProductForm.description.trim(),
+      price: Number(newProductForm.price),
+      cost_price: Number(newProductForm.cost_price),
+      stock_quantity: Number(newProductForm.stock_quantity || 0),
+      supplier_id: newProductForm.supplier_id || null,
+    };
+
+    if (!payload.name) {
+      setProductSubmitError('El nombre del producto es obligatorio.');
+      return;
+    }
+
+    if (!Number.isFinite(payload.price) || payload.price <= 0) {
+      setProductSubmitError('El precio de venta debe ser mayor que cero.');
+      return;
+    }
+
+    if (!Number.isFinite(payload.cost_price) || payload.cost_price <= 0) {
+      setProductSubmitError('El costo debe ser mayor que cero.');
+      return;
+    }
+
+    if (!Number.isFinite(payload.stock_quantity) || payload.stock_quantity < 0) {
+      setProductSubmitError('El stock no puede ser negativo.');
+      return;
+    }
+
+    setIsSubmittingProduct(true);
+    setProductSubmitError('');
+    setProductSubmitSuccess('');
+
+    try {
+      await createProduct(payload);
+      setProductSubmitSuccess('Producto agregado correctamente.');
+      await fetchInventory();
+      setTimeout(() => {
+        closeAddProductModal();
+      }, 600);
+    } catch (err) {
+      const backendMessage = err?.response?.data?.message;
+      setProductSubmitError(backendMessage || 'No se pudo agregar el producto.');
+    } finally {
+      setIsSubmittingProduct(false);
+    }
+  };
+
   return (
     <main className="inventory-page">
       <Navbar />
@@ -210,20 +306,13 @@ function Inventory() {
               type="button"
               className="inventory-primary-btn"
               disabled={!CAN_CREATE_PRODUCT}
-              onClick={() => {
-                if (!CAN_CREATE_PRODUCT) {
-                  setProductActionInfo('Crear productos no esta disponible: el backend actual solo expone listado de productos.');
-                }
-              }}
+              onClick={openAddProductModal}
               title={!CAN_CREATE_PRODUCT ? 'No disponible con los endpoints actuales' : 'Agregar Producto'}
             >
               <img src={addIcon} alt="add" className="inventory-add-icon" />
               <span>Agregar Producto</span>
             </button>
           </section>
-          {!CAN_CREATE_PRODUCT && productActionInfo && (
-            <small className="inventory-action-info">{productActionInfo}</small>
-          )}
 
           <section className="inventory-metrics">
             {inventoryMetrics.slice(0, 3).map((metric) => (
@@ -333,6 +422,79 @@ function Inventory() {
             </div>
           </aside>
         </section>
+
+        {showAddProductModal && (
+          <div className="inventory-modal-overlay" onMouseDown={closeAddProductModal}>
+            <div className="inventory-modal" onMouseDown={(e) => e.stopPropagation()}>
+              <button className="inventory-modal-close" onClick={closeAddProductModal} aria-label="Cerrar">
+                <img src={closeIcon} alt="close" width="18" height="18" />
+              </button>
+              <h3>Agregar producto</h3>
+              <form onSubmit={submitNewProduct}>
+                <input
+                  placeholder="Nombre"
+                  value={newProductForm.name}
+                  onChange={(e) => setNewProductForm((prev) => ({ ...prev, name: e.target.value }))}
+                  required
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  placeholder="Descripcion"
+                  value={newProductForm.description}
+                  onChange={(e) => setNewProductForm((prev) => ({ ...prev, description: e.target.value }))}
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Precio de venta"
+                  value={newProductForm.price}
+                  onChange={(e) => setNewProductForm((prev) => ({ ...prev, price: e.target.value }))}
+                  required
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Costo"
+                  value={newProductForm.cost_price}
+                  onChange={(e) => setNewProductForm((prev) => ({ ...prev, cost_price: e.target.value }))}
+                  required
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="Stock inicial"
+                  value={newProductForm.stock_quantity}
+                  onChange={(e) => setNewProductForm((prev) => ({ ...prev, stock_quantity: e.target.value }))}
+                  disabled={isSubmittingProduct}
+                />
+                <select
+                  value={newProductForm.supplier_id}
+                  onChange={(e) => setNewProductForm((prev) => ({ ...prev, supplier_id: e.target.value }))}
+                  disabled={isSubmittingProduct}
+                >
+                  <option value="">Sin proveedor</option>
+                  {supplierOptions.map((supplier) => (
+                    <option key={supplier.supplier_id} value={supplier.supplier_id}>{supplier.name}</option>
+                  ))}
+                </select>
+                {productSubmitError && <small className="inventory-submit-error">{productSubmitError}</small>}
+                {productSubmitSuccess && <small className="inventory-submit-success">{productSubmitSuccess}</small>}
+                <div className="inventory-modal-actions">
+                  <button type="button" className="inventory-btn-cancel" onClick={closeAddProductModal} disabled={isSubmittingProduct}>Cancelar</button>
+                  <button type="submit" className="inventory-btn-submit" disabled={isSubmittingProduct}>
+                    {isSubmittingProduct ? 'Guardando...' : 'Guardar producto'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );

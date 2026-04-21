@@ -43,6 +43,12 @@ export const getProductsByBusiness = async (businessId) => {
   return res.data?.data || res.data?.products || res.data || res;
 };
 
+// crear producto en el negocio activo (usa X-Business-ID desde interceptor)
+export const createProduct = async (payload = {}) => {
+  const res = await API.post('/products/', payload);
+  return res.data?.data || res.data || res;
+};
+
 // obtener proveedores por negocio
 export const getSuppliersByBusiness = async (businessId) => {
   const res = await API.get(`/businesses/${businessId}/suppliers`);
