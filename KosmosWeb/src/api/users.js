@@ -1,3 +1,21 @@
+// eliminar negocio
+export const deleteBusiness = async (business_id) => {
+  const res = await API.delete(`/businesses/${business_id}`);
+  return res.data;
+};
+// actualizar nombre del negocio
+export const updateBusinessName = async (business_id, business_name) => {
+  const res = await API.put(`/businesses/${business_id}`, { business_name });
+  return res.data;
+};
+// crear negocio
+export const createBusiness = (data) => API.post("/businesses/", data);
+
+// obtener negocios del usuario autenticado
+export const getMyBusinesses = async () => {
+  const res = await API.get("/businesses/my");
+  return res.data?.data || [];
+};
 import API from "./axios";
 
 // obtener usuarios

@@ -1,9 +1,12 @@
 import Navbar from '../components/Navbar';
 import { useState, useEffect } from 'react';
 import '../styles/Profile.css';
-import { getProfile, updateUser } from '../api/users';
+import { getProfile, updateUser, createBusiness, getMyBusinesses, updateBusinessName, deleteBusiness } from '../api/users';
+import editIcon from '../assets/icons/edit.svg';
+import deleteIcon from '../assets/icons/delete.svg';
 import { logout } from '../api/auth';
 import logoutIcon from '../assets/icons/logout.svg';
+import addIcon from '../assets/icons/add.svg';
 import { useNavigate } from 'react-router-dom';
 
 function Profile() {
@@ -22,8 +25,22 @@ function Profile() {
 	const [loading, setLoading] = useState(true);
 	const [success, setSuccess] = useState('');
 	const [error, setError] = useState('');
+	const [showAddBusiness, setShowAddBusiness] = useState(false);
+	const [addBusinessForm, setAddBusinessForm] = useState({ ruc: '', businessName: '' });
+	const [addBusinessError, setAddBusinessError] = useState('');
+	const [addBusinessSuccess, setAddBusinessSuccess] = useState('');
+	const [editBusinessId, setEditBusinessId] = useState(null);
+	const [editBusinessName, setEditBusinessName] = useState('');
+	const [editBusinessError, setEditBusinessError] = useState('');
+	const [showDeleteBusinessId, setShowDeleteBusinessId] = useState(null);
 
 	useEffect(() => {
+		const token = localStorage.getItem('token');
+		console.log('[DEBUG] JWT token:', token);
+		if (!token) {
+			navigate('/login');
+			return;
+		}
 		async function fetchUser() {
 			setLoading(true);
 			try {
@@ -41,18 +58,27 @@ function Profile() {
 				};
 				setForm(userForm);
 				setOriginalForm(userForm);
-				// Negocios: buscar en user.businesses, user.negocios, o user.business_list
-				const biz = user.businesses || user.negocios || user.business_list || [];
-				setBusinesses(Array.isArray(biz) ? biz : []);
 				setError('');
 			} catch (err) {
 				setError('No se pudo cargar la información del usuario.');
+			}
+			try {
+				const myBiz = await getMyBusinesses();
+				console.log('[DEBUG] Negocios recibidos:', myBiz);
+				// Filtrar solo negocios activos
+				const activos = Array.isArray(myBiz)
+				  ? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
+				  : [];
+				setBusinesses(activos);
+			} catch (err) {
+				console.log('[DEBUG] Error al obtener negocios:', err);
+				setBusinesses([]);
 			}
 			setLoading(false);
 		}
 		fetchUser();
 		// eslint-disable-next-line
-	}, []);
+	}, [navigate]);
 
 	const handleChange = (e) => {
 		setForm({ ...form, [e.target.name]: e.target.value });
@@ -137,27 +163,226 @@ function Profile() {
 							</form>
 						)}
 						<hr className="profile-divider" />
-						<div className="profile-subtitle">Negocios</div>
+						<div className="profile-subtitle-row">
+							<div className="profile-subtitle">Negocios</div>
+							<button
+								type="button"
+								className="profile-add-business-btn"
+								title="Agregar negocio"
+								onClick={() => setShowAddBusiness(true)}
+							>
+								<img src={addIcon} alt="Agregar negocio" className="profile-add-business-icon" />
+							</button>
+						</div>
 						<div className="profile-business-block">
-							<label className="profile-label" htmlFor="profile-businesses">Mis Negocios</label>
+							<label className="profile-label">Mis Negocios</label>
 							{businesses.length > 0 ? (
-								<select
-									id="profile-businesses"
-									className="profile-input profile-business-select"
-									multiple
-									value={businesses.map(b => b.id || b._id || b.business_id || b.name)}
-									readOnly
-								>
-									{businesses.map((b, idx) => (
-										<option key={b.id || b._id || b.business_id || idx} value={b.id || b._id || b.business_id || b.name}>
-											{b.name || b.nombre || b.business_name || 'Negocio'}
-										</option>
-									))}
-								</select>
+								<div className="profile-business-list">
+									{businesses.map((b, idx) => {
+										// Usar los campos reales del backend
+										const businessId = b.business_id || b.id || b._id || idx;
+										const businessName = b.business_name || b.name || b.nombre || '-';
+										// Si tienes RUC, puedes agregarlo aquí: const businessRuc = b.ruc || b.numero_ruc || b.ruc_number || '-';
+										return (
+											<div className="profile-business-row" key={businessId}>
+												<span className="profile-business-name">{businessName}</span>
+												<button
+													className="profile-business-action-btn"
+													title="Editar nombre"
+													onClick={() => {
+														setEditBusinessId(businessId);
+														setEditBusinessName(businessName);
+														setEditBusinessError('');
+													}}
+												>
+													<img src={editIcon} alt="Editar" className="profile-business-icon" />
+												</button>
+												<button
+													className="profile-business-action-btn"
+													title="Eliminar negocio"
+													onClick={() => setShowDeleteBusinessId(businessId)}
+												>
+													<img src={deleteIcon} alt="Eliminar" className="profile-business-icon" />
+												</button>
+											</div>
+										);
+									})}
+								</div>
 							) : (
 								<div className="profile-no-business">No tienes negocios registrados aún</div>
 							)}
 						</div>
+
+						{/* Popup para editar nombre del negocio */}
+						{editBusinessId !== null && (
+							<div className="profile-popup-overlay" onClick={() => setEditBusinessId(null)}>
+								<div className="profile-popup" onClick={e => e.stopPropagation()}>
+									<div className="profile-popup-title">Editar Nombre del Negocio</div>
+									<form
+										className="profile-popup-form"
+										onSubmit={async e => {
+											e.preventDefault();
+											setEditBusinessError('');
+											if (!editBusinessName.trim()) {
+												setEditBusinessError('El nombre no puede estar vacío.');
+												return;
+											}
+											try {
+												await updateBusinessName(editBusinessId, editBusinessName.trim());
+												// Recargar negocios
+																								try {
+																										const myBiz = await getMyBusinesses();
+																										const activos = Array.isArray(myBiz)
+																											? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
+																											: [];
+																										setBusinesses(activos);
+																								} catch {}
+												setEditBusinessId(null);
+											} catch (err) {
+												setEditBusinessError(err?.response?.data?.message || 'Error al actualizar el nombre.');
+											}
+										}}
+										autoComplete="off"
+									>
+										<label className="profile-label" htmlFor="edit-business-name">Nombre del Negocio</label>
+										<input
+											className="profile-input"
+											id="edit-business-name"
+											name="editBusinessName"
+											type="text"
+											value={editBusinessName}
+											onChange={e => setEditBusinessName(e.target.value)}
+											required
+										/>
+										{editBusinessError && <div className="profile-error">{editBusinessError}</div>}
+										<div className="profile-popup-actions">
+											<button type="button" className="profile-btn profile-popup-cancel" onClick={() => setEditBusinessId(null)}>Cancelar</button>
+											<button type="submit" className="profile-btn">Guardar</button>
+										</div>
+									</form>
+								</div>
+							</div>
+						)}
+
+						{/* Popup para eliminar negocio */}
+						{showDeleteBusinessId !== null && (
+							<div className="profile-popup-overlay" onClick={() => setShowDeleteBusinessId(null)}>
+								<div className="profile-popup" onClick={e => e.stopPropagation()}>
+									<div className="profile-popup-title">¿Eliminar negocio?</div>
+									<div className="profile-popup-message">
+										¿Estás seguro de querer eliminar este negocio? <br />
+										<b>Recuerda que al ser eliminado no podrás seguir dando seguimiento a los datos de tu negocio desde Kosmos.</b>
+									</div>
+									<div className="profile-popup-actions">
+										<button type="button" className="profile-btn profile-popup-cancel" onClick={() => setShowDeleteBusinessId(null)}>Cancelar</button>
+										<button type="button" className="profile-btn profile-popup-delete" onClick={async () => {
+											try {
+												await deleteBusiness(showDeleteBusinessId);
+												// Recargar negocios
+																								try {
+																										const myBiz = await getMyBusinesses();
+																										const activos = Array.isArray(myBiz)
+																											? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
+																											: [];
+																										setBusinesses(activos);
+																								} catch {}
+											} catch (err) {
+												alert(err?.response?.data?.message || 'Error al eliminar el negocio.');
+											}
+											setShowDeleteBusinessId(null);
+										}}>Eliminar</button>
+									</div>
+								</div>
+							</div>
+						)}
+						{/* Popup para agregar negocio */}
+						{showAddBusiness && (
+							<div className="profile-popup-overlay" onClick={() => {
+								setShowAddBusiness(false);
+								setAddBusinessError('');
+								setAddBusinessSuccess('');
+							}}>
+								<div className="profile-popup" onClick={e => e.stopPropagation()}>
+									<div className="profile-popup-title">Agregar Negocio</div>
+									<form
+										className="profile-popup-form"
+										onSubmit={async e => {
+											e.preventDefault();
+											setAddBusinessError('');
+											setAddBusinessSuccess('');
+											const ruc = addBusinessForm.ruc.trim();
+											const business_name = addBusinessForm.businessName.trim();
+											if (!ruc || !business_name) {
+												setAddBusinessError('Completa ambos campos.');
+												return;
+											}
+											if (!/^\d{14}$/.test(ruc)) {
+												setAddBusinessError('El RUC debe tener exactamente 14 dígitos.');
+												return;
+											}
+											try {
+												await createBusiness({ ruc, business_name });
+												setAddBusinessSuccess('Negocio registrado correctamente.');
+												setAddBusinessForm({ ruc: '', businessName: '' });
+												// Recargar negocios desde /businesses/my
+																																				try {
+																																						const myBiz = await getMyBusinesses();
+																																						const activos = Array.isArray(myBiz)
+																																							? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
+																																							: [];
+																																						setBusinesses(activos);
+																																				} catch {}
+											} catch (err) {
+												setAddBusinessError(err?.response?.data?.message || 'Error al registrar negocio.');
+											}
+										}}
+										autoComplete="off"
+									>
+										<label className="profile-label" htmlFor="popup-ruc">Número RUC</label>
+										<input
+											className="profile-input"
+											id="popup-ruc"
+											name="ruc"
+											type="text"
+											maxLength={14}
+											pattern="\d{14}"
+											value={addBusinessForm.ruc}
+											onChange={e => {
+												if (/^\d{0,14}$/.test(e.target.value)) setAddBusinessForm(f => ({ ...f, ruc: e.target.value }));
+												setAddBusinessError('');
+												setAddBusinessSuccess('');
+											}}
+											required
+											inputMode="numeric"
+										/>
+										<label className="profile-label" htmlFor="popup-business-name">Nombre del Negocio</label>
+										<input
+											className="profile-input"
+											id="popup-business-name"
+											name="businessName"
+											type="text"
+											value={addBusinessForm.businessName}
+											onChange={e => {
+												setAddBusinessForm(f => ({ ...f, businessName: e.target.value }));
+												setAddBusinessError('');
+												setAddBusinessSuccess('');
+											}}
+											required
+										/>
+										{addBusinessError && <div className="profile-error" style={{ marginTop: 0 }}>{addBusinessError}</div>}
+										{addBusinessSuccess && <div className="profile-success" style={{ marginTop: 0 }}>{addBusinessSuccess}</div>}
+										<div className="profile-popup-actions">
+											<button type="button" className="profile-btn profile-popup-cancel" onClick={() => {
+												setShowAddBusiness(false);
+												setAddBusinessError('');
+												setAddBusinessSuccess('');
+											}}>Cancelar</button>
+											<button type="submit" className="profile-btn">Registrar</button>
+										</div>
+									</form>
+								</div>
+							</div>
+						)}
 						{/* Logout icon at the bottom */}
 						<div className="profile-logout-row">
 							<button
@@ -168,14 +393,14 @@ function Profile() {
 									logout();
 									navigate('/');
 								}}
-							>
-								<img src={logoutIcon} alt="Cerrar sesión" className="profile-logout-icon" />
-							</button>
-						</div>
+								>
+									<img src={logoutIcon} alt="Cerrar sesión" className="profile-logout-icon" />
+								</button>
+							</div>
 					</div>
 				</section>
 			</main>
-	);
+		);
 }
 
 export default Profile;
