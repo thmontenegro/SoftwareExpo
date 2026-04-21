@@ -169,6 +169,14 @@
 .supplier-modal .modal-actions { display:flex; gap:0.6rem; justify-content:flex-end; margin-top:0.4rem; }
 .supplier-modal .modal-actions button { padding: 0.55rem 0.9rem; border-radius:0.5rem; }
 .supplier-modal .modal-close { background: transparent; border: none; cursor: pointer; position:absolute; right:12px; top:12px; }
+.supplier-submit-error {
+  color: #a61435;
+  font-size: 0.78rem;
+}
+.supplier-submit-success {
+  color: #0f7b63;
+  font-size: 0.78rem;
+}
 
 .suppliers-metrics {
   margin-top: 0.95rem;

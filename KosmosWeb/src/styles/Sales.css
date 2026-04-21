@@ -304,6 +304,16 @@
   cursor: pointer;
 }
 
+.sales-table-state {
+  text-align: center;
+  color: #51629d;
+  font-weight: 500;
+}
+
+.sales-table-state-error {
+  color: #a61435;
+}
+
 .sales-sidepanel {
   display: flex;
   flex-direction: column;
@@ -379,6 +389,97 @@
   font-family: inherit;
   font-weight: 600;
   cursor: pointer;
+}
+
+.sales-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 70;
+}
+
+.sales-modal {
+  position: relative;
+  background: #fff;
+  border-radius: 0.8rem;
+  padding: 1.1rem;
+  width: min(92vw, 26rem);
+  box-shadow: 0 12px 40px rgba(2, 18, 72, 0.12);
+}
+
+.sales-modal h3 {
+  margin: 0 0 0.7rem;
+  color: var(--sales-title-blue);
+}
+
+.sales-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.62rem;
+}
+
+.sales-modal select,
+.sales-modal input {
+  padding: 0.62rem 0.7rem;
+  border: 1px solid #e3e8ff;
+  border-radius: 0.55rem;
+  font-family: inherit;
+}
+
+.sales-modal-close {
+  position: absolute;
+  top: 0.65rem;
+  right: 0.65rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.sales-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.6rem;
+  margin-top: 0.25rem;
+}
+
+.sales-btn-cancel,
+.sales-btn-submit {
+  border-radius: 0.7rem;
+  padding: 0.55rem 0.9rem;
+  font-family: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.sales-btn-cancel {
+  border: none;
+  background: var(--sales-title-blue);
+  color: #fff;
+}
+
+.sales-btn-submit {
+  border: 1px solid var(--sales-border);
+  background: #fff;
+  color: var(--sales-title-blue);
+}
+
+.sales-btn-submit:disabled,
+.sales-btn-cancel:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+.sales-submit-error {
+  color: #a61435;
+  font-size: 0.78rem;
+}
+
+.sales-submit-success {
+  color: #0f7b63;
+  font-size: 0.78rem;
 }
 
 @media (max-width: 1280px) {

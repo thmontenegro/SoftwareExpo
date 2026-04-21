@@ -1,19 +1,18 @@
 import Navbar from '../components/Navbar';
-import { useState, useMemo, useEffect } from 'react';
-import { getSales, getSalesSummary, getSaleById } from '../api/sales';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import { createSale, getSaleById, getSales, getSalesSummary } from '../api/sales';
 import { getMyBusinesses, getProductsByBusiness } from '../api/users';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
+import closeIcon from '../assets/icons/close.svg';
 import '../styles/Sales.css';
 
-// --- Helper utilities
 const formatCurrency = (value) => {
   const n = (typeof value === 'number') ? value : (value ? Number(String(value).replace(/[^0-9.-]+/g, '')) : NaN);
   if (!isFinite(n)) return 'C$0.00';
   return 'C$' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
 };
 
-// parse currency-like strings into a number, tolerant of both "1,234.56" and "1.234,56"
 const parseCurrencyToNumber = (input) => {
   if (typeof input === 'number') return input;
   if (!input) return 0;
@@ -23,10 +22,8 @@ const parseCurrencyToNumber = (input) => {
   let cleaned = str.replace(/[^0-9.,-]/g, '');
   if (hasDot && hasComma) {
     if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
-      // european style: 1.234,56 -> 1234.56
       cleaned = cleaned.replace(/\./g, '').replace(/,/g, '.');
     } else {
-      // us style with thousand separators: 1,234.56 -> 1234.56
       cleaned = cleaned.replace(/,/g, '');
     }
   } else {
@@ -40,13 +37,13 @@ const getRange = (period, selectedDate, todayIso) => {
   const now = new Date();
   const start = new Date();
   if (period === 'hoy') return { start_date: todayIso, end_date: todayIso };
-  if (period === 'ayer') { const y = new Date(); y.setDate(now.getDate() - 1); const iso = y.toISOString().slice(0,10); return { start_date: iso, end_date: iso }; }
-  if (period === 'semana') { start.setDate(now.getDate() - 7); return { start_date: start.toISOString().slice(0,10), end_date: todayIso }; }
-  if (period === 'mes') { start.setDate(now.getDate() - 30); return { start_date: start.toISOString().slice(0,10), end_date: todayIso }; }
-  if (period === '3meses') { start.setDate(now.getDate() - 90); return { start_date: start.toISOString().slice(0,10), end_date: todayIso }; }
-  if (period === '6meses') { start.setDate(now.getDate() - 180); return { start_date: start.toISOString().slice(0,10), end_date: todayIso }; }
-  // fallback: last 7 days
-  start.setDate(now.getDate() - 7); return { start_date: start.toISOString().slice(0,10), end_date: todayIso };
+  if (period === 'ayer') { const y = new Date(); y.setDate(now.getDate() - 1); const iso = y.toISOString().slice(0, 10); return { start_date: iso, end_date: iso }; }
+  if (period === 'semana') { start.setDate(now.getDate() - 7); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
+  if (period === 'mes') { start.setDate(now.getDate() - 30); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
+  if (period === '3meses') { start.setDate(now.getDate() - 90); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
+  if (period === '6meses') { start.setDate(now.getDate() - 180); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
+  start.setDate(now.getDate() - 7);
+  return { start_date: start.toISOString().slice(0, 10), end_date: todayIso };
 };
 
 const findFirstArray = (obj) => {
@@ -69,196 +66,211 @@ const mapSale = (s) => {
   const id = s.id || s._id || s.sale_id || s.saleId || s.transaction_id || s.txn || '';
   const totalRaw = s.total || s.amount || s.total_amount || s.value || 0;
   const totalStr = formatCurrency(totalRaw);
-  // prefer backend's sale_date field
   const iso = s.sale_date || s.isoDate || s.date_iso || s.date || s.created_at || s.createdAt || s.created || '';
-  const isoDate = (typeof iso === 'string' && iso.length >= 10) ? iso.slice(0,10) : '';
+  const isoDate = (typeof iso === 'string' && iso.length >= 10) ? iso.slice(0, 10) : '';
   let dateDisplay = '';
   try {
     if (s.sale_date) dateDisplay = new Date(s.sale_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
     else if (s.date_display) dateDisplay = s.date_display;
-    else if (isoDate) dateDisplay = new Date(isoDate + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
-  } catch (e) { dateDisplay = '' }
+    else if (isoDate) dateDisplay = new Date(`${isoDate}T00:00:00`).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch (e) {
+    dateDisplay = '';
+  }
   const status = s.status || s.state || s.payment_status || '';
   const employee = (s.employee && (s.employee.name || s.employee.full_name || s.employee.employee_name))
     || s.employee_name
     || s.user_name
     || s.seller
     || (s.user && (s.user.name || s.user.full_name || s.user.email))
-    || '';
-  const quantity = Number(s.quantity || s.quantity_sold || s.units || 0) || (Array.isArray(s.items) ? s.items.reduce((a,i)=>a + (Number(i.quantity||i.qty||0) || 0), 0) : 0);
+    || 'No asignado';
+  const quantity = Number(s.quantity || s.quantity_sold || s.units || 0)
+    || (Array.isArray(s.items) ? s.items.reduce((a, i) => a + (Number(i.quantity || i.qty || 0) || 0), 0) : 0);
   return { id, total: totalStr, date: dateDisplay, isoDate, status, employee, quantity };
 };
 
 function Sales() {
   const [period, setPeriod] = useState('semana');
   const [selectedDate, setSelectedDate] = useState('');
-
   const todayIso = new Date().toISOString().slice(0, 10);
 
   const [searchEmployee, setSearchEmployee] = useState('');
   const [salesRowsState, setSalesRowsState] = useState([]);
-  const [lastFetchParams, setLastFetchParams] = useState(null);
-  const [rawResponse, setRawResponse] = useState(null);
-  const [missingBusiness, setMissingBusiness] = useState(false);
   const [summaryState, setSummaryState] = useState(null);
-  const [errorState, setErrorState] = useState(null);
   const [topProductsState, setTopProductsState] = useState([]);
-  // filteredRows reflects server-provided sales (we request by date range)
+  const [productsOptions, setProductsOptions] = useState([]);
+  const [activeBusinessId, setActiveBusinessId] = useState('');
+
+  const [isLoadingSales, setIsLoadingSales] = useState(true);
+  const [errorState, setErrorState] = useState('');
+
+  const [showRegisterModal, setShowRegisterModal] = useState(false);
+  const [saleForm, setSaleForm] = useState({ product_id: '', quantity: '1', unit_price: '' });
+  const [isSubmittingSale, setIsSubmittingSale] = useState(false);
+  const [saleSubmitError, setSaleSubmitError] = useState('');
+  const [saleSubmitSuccess, setSaleSubmitSuccess] = useState('');
+
   const filteredRows = useMemo(() => {
     if (!searchEmployee || !searchEmployee.trim()) return salesRowsState;
     const q = searchEmployee.trim().toLowerCase();
     return salesRowsState.filter((r) => (String(r.employee || '').toLowerCase().includes(q)));
   }, [salesRowsState, searchEmployee]);
 
-  useEffect(() => {
-    let mounted = true;
-
-    const fetchSales = async () => {
+  const resolveBusinessId = useCallback(async () => {
+    let businessId = localStorage.getItem('activeBusinessId') || (() => {
       try {
-        const range = period === 'fecha' && selectedDate ? { start_date: selectedDate, end_date: selectedDate } : getRange(period, selectedDate, todayIso);
-        const params = { ...range };
-        // ensure we have an active business id; if not, try to fetch user's businesses
-        let activeBusinessId = localStorage.getItem('activeBusinessId') || (() => {
-          try { const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null'); return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : null; } catch(e){ return null; }
-        })();
-        if (!activeBusinessId) {
-          try {
-            const businesses = await getMyBusinesses();
-            if (Array.isArray(businesses) && businesses.length > 0) {
-              const first = businesses[0];
-              const id = first.business_id || first.id || first._id || first.businessId || null;
-              if (id) {
-                localStorage.setItem('activeBusinessId', String(id));
-                try { localStorage.setItem('activeBusiness', JSON.stringify(first)); } catch(e){}
-                console.debug('[Sales] set activeBusinessId from getMyBusinesses:', id);
-                activeBusinessId = String(id);
-                setMissingBusiness(false);
-              }
-            }
-          } catch (e) {
-            console.debug('[Sales] error fetching businesses to set activeBusinessId', e);
-          }
+        const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null');
+        return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : null;
+      } catch (e) {
+        return null;
+      }
+    })();
+
+    if (!businessId) {
+      const businesses = await getMyBusinesses();
+      if (Array.isArray(businesses) && businesses.length > 0) {
+        const first = businesses[0];
+        const id = first.business_id || first.id || first._id || first.businessId || null;
+        if (id) {
+          businessId = String(id);
+          localStorage.setItem('activeBusinessId', businessId);
+          try { localStorage.setItem('activeBusiness', JSON.stringify(first)); } catch (e) {}
         }
-        if (!activeBusinessId) {
-          console.debug('[Sales] no activeBusinessId available, skipping sales fetch');
-          setMissingBusiness(true);
-          setSalesRowsState([]);
-          setRawResponse(null);
-          return;
-        }
-        // attach active business id so backend can scope the query
-        params.business_id = activeBusinessId;
-        console.debug('[Sales] fetching sales with params:', params);
-        // Log X-Business-ID that Axios interceptor will attach
-        console.debug('[Sales] computed X-Business-ID:', params.business_id || null);
-        setLastFetchParams(params);
-        const raw = await getSales(params);
-        console.debug('[Sales] raw response from getSales:', raw);
-        setRawResponse(raw);
-        if (!mounted) return;
+      }
+    }
 
-        let arr = [];
-        if (Array.isArray(raw)) arr = raw;
-        else if (raw && typeof raw === 'object') {
-          arr = raw.data || raw.sales || raw.items || raw.results || Object.values(raw).find(v => Array.isArray(v)) || [];
-          if ((!arr || arr.length === 0) && raw) {
-            const nested = findFirstArray(raw);
-            if (nested) arr = nested;
-          }
-        }
+    return businessId || '';
+  }, []);
 
-        const mapped = (arr || []).map(mapSale);
-        console.debug('[Sales] mapped sales count:', mapped.length, mapped.slice(0,3));
-        setSalesRowsState(mapped);
+  const fetchSalesData = useCallback(async () => {
+    setIsLoadingSales(true);
+    setErrorState('');
 
-        // Build real top products by quantity sold (descending)
-        try {
-          const productsRaw = await getProductsByBusiness(activeBusinessId);
-          const productsArray = Array.isArray(productsRaw) ? productsRaw : [];
-          const productNameById = productsArray.reduce((acc, p) => {
-            const pid = p.product_id || p.id || p._id;
-            if (pid) acc[String(pid)] = p.name || p.product_name || `Producto ${pid}`;
-            return acc;
-          }, {});
+    try {
+      const range = period === 'fecha' && selectedDate
+        ? { start_date: selectedDate, end_date: selectedDate }
+        : getRange(period, selectedDate, todayIso);
 
-          const saleDetailsResults = await Promise.allSettled(
-            (arr || []).map((sale) => {
-              const sid = sale.sale_id || sale.id || sale._id || sale.saleId;
-              if (!sid) return Promise.resolve(null);
-              return getSaleById(sid);
-            })
-          );
+      const businessId = await resolveBusinessId();
+      setActiveBusinessId(businessId);
 
-          const qtyByProduct = {};
-          saleDetailsResults.forEach((result) => {
-            if (result.status !== 'fulfilled' || !result.value) return;
-            const saleDetail = result.value;
-            const items = Array.isArray(saleDetail.items) ? saleDetail.items : [];
-            items.forEach((item) => {
-              const productId = item.product_id || item.id || item._id;
-              const qty = Number(item.quantity || item.qty || 0);
-              if (!productId || !qty) return;
-              const key = String(productId);
-              qtyByProduct[key] = (qtyByProduct[key] || 0) + qty;
-            });
-          });
-
-          const top = Object.entries(qtyByProduct)
-            .map(([productId, quantity]) => ({
-              product: productNameById[productId] || `Producto ${productId}`,
-              quantity,
-            }))
-            .sort((a, b) => b.quantity - a.quantity)
-            .slice(0, 5)
-            .map((item) => ({
-              product: item.product,
-              units: `${item.quantity} unidades vendidas`,
-            }));
-
-          setTopProductsState(top);
-        } catch (topErr) {
-          console.debug('[Sales] top products computation failed', topErr);
-          setTopProductsState([]);
-        }
-
-        // fetch aggregated summary for metrics (if available)
-        try {
-          const summary = await getSalesSummary({ start_date: params.start_date, end_date: params.end_date });
-          console.debug('[Sales] sales summary:', summary);
-          if (summary && summary.total_revenue !== undefined) {
-            // attach summary values to metrics by setting a small state object
-            setSummaryState(summary);
-          }
-        } catch (e) {
-          console.debug('[Sales] summary fetch failed', e);
-        }
-      } catch (err) {
-        // improved error logging for network issues
-        console.error('Error fetching sales', err?.message || err);
-        try { console.debug('Axios error object:', err && (err.toJSON ? err.toJSON() : err)); } catch (e) {}
-        // surface HTTP status if available
-        const status = err && err.response && err.response.status;
-        const detail = err && err.response && (err.response.data?.message || err.response.data) || err.message;
-        setErrorState(status ? `Error al obtener ventas (${status}): ${detail}` : `Error al obtener ventas: ${err.message || err}`);
+      if (!businessId) {
         setSalesRowsState([]);
         setTopProductsState([]);
+        setProductsOptions([]);
+        setSummaryState(null);
+        setErrorState('No hay negocio activo seleccionado.');
+        setIsLoadingSales(false);
+        return;
       }
-    };
 
-    fetchSales();
-    return () => { mounted = false; };
-  }, [period, selectedDate, todayIso]);
+      const params = { ...range, business_id: businessId };
+      const raw = await getSales(params);
+
+      let arr = [];
+      if (Array.isArray(raw)) arr = raw;
+      else if (raw && typeof raw === 'object') {
+        arr = raw.data || raw.sales || raw.items || raw.results || Object.values(raw).find(v => Array.isArray(v)) || [];
+        if ((!arr || arr.length === 0) && raw) {
+          const nested = findFirstArray(raw);
+          if (nested) arr = nested;
+        }
+      }
+
+      setSalesRowsState((arr || []).map(mapSale));
+
+      let productsArray = [];
+      try {
+        const productsRaw = await getProductsByBusiness(businessId);
+        productsArray = Array.isArray(productsRaw) ? productsRaw : [];
+      } catch (e) {
+        productsArray = [];
+      }
+
+      const normalizedProducts = productsArray.map((p) => ({
+        product_id: String(p.product_id || p.id || p._id || ''),
+        name: p.name || p.product_name || 'Producto',
+        unit_price: Number(p.sale_price || p.price || p.unit_price || 0),
+      })).filter((p) => p.product_id);
+
+      setProductsOptions(normalizedProducts);
+
+      try {
+        const summary = await getSalesSummary({ start_date: params.start_date, end_date: params.end_date });
+        if (summary && summary.total_revenue !== undefined) {
+          setSummaryState(summary);
+        } else {
+          setSummaryState(null);
+        }
+      } catch (e) {
+        setSummaryState(null);
+      }
+
+      try {
+        const productNameById = normalizedProducts.reduce((acc, p) => {
+          acc[p.product_id] = p.name;
+          return acc;
+        }, {});
+
+        const saleDetailsResults = await Promise.allSettled(
+          (arr || []).map((sale) => {
+            const sid = sale.sale_id || sale.id || sale._id || sale.saleId;
+            if (!sid) return Promise.resolve(null);
+            return getSaleById(sid);
+          }),
+        );
+
+        const qtyByProduct = {};
+        saleDetailsResults.forEach((result) => {
+          if (result.status !== 'fulfilled' || !result.value) return;
+          const saleDetail = result.value;
+          const items = Array.isArray(saleDetail.items) ? saleDetail.items : [];
+          items.forEach((item) => {
+            const productId = item.product_id || item.id || item._id;
+            const qty = Number(item.quantity || item.qty || 0);
+            if (!productId || !qty) return;
+            const key = String(productId);
+            qtyByProduct[key] = (qtyByProduct[key] || 0) + qty;
+          });
+        });
+
+        const top = Object.entries(qtyByProduct)
+          .map(([productId, quantity]) => ({
+            product: productNameById[productId] || `Producto ${productId}`,
+            quantity,
+          }))
+          .sort((a, b) => b.quantity - a.quantity)
+          .slice(0, 5)
+          .map((item) => ({
+            product: item.product,
+            units: `${item.quantity} unidades vendidas`,
+          }));
+
+        setTopProductsState(top);
+      } catch (topErr) {
+        setTopProductsState([]);
+      }
+    } catch (err) {
+      const status = err && err.response && err.response.status;
+      const detail = err && err.response && (err.response.data?.message || err.response.data) || err.message;
+      setErrorState(status ? `Error al obtener ventas (${status}): ${detail}` : `Error al obtener ventas: ${err.message || err}`);
+      setSalesRowsState([]);
+      setTopProductsState([]);
+      setSummaryState(null);
+    } finally {
+      setIsLoadingSales(false);
+    }
+  }, [period, selectedDate, todayIso, resolveBusinessId]);
+
+  useEffect(() => {
+    fetchSalesData();
+  }, [fetchSalesData]);
 
   const computedMetrics = useMemo(() => {
     const ventas = filteredRows.length;
-    const ingresosRaw = filteredRows.reduce((acc, r) => {
-      const num = parseCurrencyToNumber(r.total || 0) || 0;
-      return acc + num;
-    }, 0);
+    const ingresosRaw = filteredRows.reduce((acc, r) => acc + (parseCurrencyToNumber(r.total || 0) || 0), 0);
     const ingresos = formatCurrency(ingresosRaw);
     const productos = filteredRows.reduce((acc, r) => acc + (Number(r.quantity) || 0), 0);
 
-    // Prefer server-provided summary when available
     if (summaryState) {
       return [
         { label: 'Ventas', value: String(summaryState.total_sales || ventas), detail: 'En el periodo seleccionado' },
@@ -272,19 +284,107 @@ function Sales() {
       { label: 'Ingresos Generados', value: ingresos, detail: 'Total para el periodo' },
       { label: 'Productos Vendidos', value: String(productos), detail: 'Unidades vendidas en periodo' },
     ];
-  }, [filteredRows]);
+  }, [filteredRows, summaryState]);
+
+  const openRegisterModal = () => {
+    setSaleSubmitError('');
+    setSaleSubmitSuccess('');
+
+    const defaultProduct = productsOptions[0];
+    if (defaultProduct) {
+      setSaleForm({
+        product_id: defaultProduct.product_id,
+        quantity: '1',
+        unit_price: defaultProduct.unit_price > 0 ? String(defaultProduct.unit_price) : '',
+      });
+    } else {
+      setSaleForm({ product_id: '', quantity: '1', unit_price: '' });
+    }
+
+    setShowRegisterModal(true);
+  };
+
+  const closeRegisterModal = () => {
+    setShowRegisterModal(false);
+    setSaleSubmitError('');
+    setSaleSubmitSuccess('');
+    setIsSubmittingSale(false);
+  };
+
+  const onProductChange = (productId) => {
+    const selected = productsOptions.find((p) => p.product_id === productId);
+    setSaleForm((prev) => ({
+      ...prev,
+      product_id: productId,
+      unit_price: selected && selected.unit_price > 0 ? String(selected.unit_price) : prev.unit_price,
+    }));
+  };
+
+  const submitSale = async (event) => {
+    event.preventDefault();
+
+    if (!saleForm.product_id) {
+      setSaleSubmitError('Selecciona un producto para registrar la venta.');
+      return;
+    }
+
+    const quantity = Number(saleForm.quantity);
+    const unitPrice = Number(saleForm.unit_price);
+
+    if (!Number.isFinite(quantity) || quantity <= 0) {
+      setSaleSubmitError('La cantidad debe ser mayor que cero.');
+      return;
+    }
+
+    if (!Number.isFinite(unitPrice) || unitPrice <= 0) {
+      setSaleSubmitError('El precio unitario debe ser mayor que cero.');
+      return;
+    }
+
+    if (!activeBusinessId) {
+      setSaleSubmitError('No hay negocio activo para registrar la venta.');
+      return;
+    }
+
+    setIsSubmittingSale(true);
+    setSaleSubmitError('');
+    setSaleSubmitSuccess('');
+
+    try {
+      await createSale(
+        {
+          items: [
+            {
+              product_id: saleForm.product_id,
+              quantity,
+              unit_price: unitPrice,
+            },
+          ],
+        },
+        { business_id: activeBusinessId },
+      );
+
+      setSaleSubmitSuccess('Venta registrada correctamente.');
+      await fetchSalesData();
+      setTimeout(() => {
+        closeRegisterModal();
+      }, 600);
+    } catch (err) {
+      const backendMessage = err?.response?.data?.message;
+      setSaleSubmitError(backendMessage || 'No se pudo registrar la venta.');
+    } finally {
+      setIsSubmittingSale(false);
+    }
+  };
 
   return (
     <main className="sales-page">
       <Navbar />
       <section className="sales-content">
-
         <header className="sales-header">
           <h1>Ventas</h1>
           <p>Seguimiento de resultados comerciales e ingresos</p>
         </header>
-
-        {/* toolbar moved into sales-grid so its width matches the left column */}
 
         <section className="sales-grid">
           <section className="sales-toolbar">
@@ -320,11 +420,12 @@ function Sales() {
               />
             </div>
 
-            <button type="button" className="sales-primary-btn">
+            <button type="button" className="sales-primary-btn" onClick={openRegisterModal}>
               <img src={addIcon} alt="add" className="sales-add-icon" />
               <span>Registrar Venta</span>
             </button>
           </section>
+
           <section className="sales-metrics">
             {computedMetrics.map((metric) => (
               <article key={metric.label} className="sales-metric-card">
@@ -334,13 +435,12 @@ function Sales() {
               </article>
             ))}
           </section>
-          
+
           <article className="sales-panel">
             <div className="sales-panel-head">
               <h2>Historial de ventas</h2>
               <span>{filteredRows.length} movimientos</span>
             </div>
-            {/* sales debug removed */}
             <div className="sales-table-wrap">
               <table className="sales-table">
                 <colgroup>
@@ -360,15 +460,23 @@ function Sales() {
                   </tr>
                 </thead>
                 <tbody>
-                  {filteredRows.map((item, idx) => (
-                    <tr key={item.id || item.isoDate || idx}>
-                      <td className="sales-cell-id">{item.id}</td>
-                      <td className="sales-cell-total">{item.total}</td>
-                      <td className="sales-cell-date">{item.date}</td>
-                      <td className="sales-cell-status">{item.status}</td>
-                      <td className="sales-cell-employee">{item.employee}</td>
-                    </tr>
-                  ))}
+                  {isLoadingSales ? (
+                    <tr><td colSpan="5" className="sales-table-state">Cargando ventas...</td></tr>
+                  ) : errorState ? (
+                    <tr><td colSpan="5" className="sales-table-state sales-table-state-error">{errorState}</td></tr>
+                  ) : filteredRows.length === 0 ? (
+                    <tr><td colSpan="5" className="sales-table-state">No hay ventas para el periodo seleccionado.</td></tr>
+                  ) : (
+                    filteredRows.map((item, idx) => (
+                      <tr key={item.id || item.isoDate || idx}>
+                        <td className="sales-cell-id">{item.id}</td>
+                        <td className="sales-cell-total">{item.total}</td>
+                        <td className="sales-cell-date">{item.date}</td>
+                        <td className="sales-cell-status">{item.status}</td>
+                        <td className="sales-cell-employee">{item.employee}</td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -403,6 +511,58 @@ function Sales() {
             </div>
           </aside>
         </section>
+
+        {showRegisterModal && (
+          <div className="sales-modal-overlay" onMouseDown={closeRegisterModal}>
+            <div className="sales-modal" onMouseDown={(e) => e.stopPropagation()}>
+              <button className="sales-modal-close" onClick={closeRegisterModal} aria-label="Cerrar">
+                <img src={closeIcon} alt="close" width="18" height="18" />
+              </button>
+              <h3>Registrar venta</h3>
+              <form onSubmit={submitSale}>
+                <select
+                  value={saleForm.product_id}
+                  onChange={(e) => onProductChange(e.target.value)}
+                  required
+                  disabled={isSubmittingSale || productsOptions.length === 0}
+                >
+                  <option value="">Selecciona un producto</option>
+                  {productsOptions.map((product) => (
+                    <option key={product.product_id} value={product.product_id}>{product.name}</option>
+                  ))}
+                </select>
+                <input
+                  type="number"
+                  min="1"
+                  step="1"
+                  placeholder="Cantidad"
+                  value={saleForm.quantity}
+                  onChange={(e) => setSaleForm((prev) => ({ ...prev, quantity: e.target.value }))}
+                  required
+                  disabled={isSubmittingSale}
+                />
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Precio unitario"
+                  value={saleForm.unit_price}
+                  onChange={(e) => setSaleForm((prev) => ({ ...prev, unit_price: e.target.value }))}
+                  required
+                  disabled={isSubmittingSale}
+                />
+                {saleSubmitError && <small className="sales-submit-error">{saleSubmitError}</small>}
+                {saleSubmitSuccess && <small className="sales-submit-success">{saleSubmitSuccess}</small>}
+                <div className="sales-modal-actions">
+                  <button type="button" className="sales-btn-cancel" onClick={closeRegisterModal} disabled={isSubmittingSale}>Cancelar</button>
+                  <button type="submit" className="sales-btn-submit" disabled={isSubmittingSale || productsOptions.length === 0}>
+                    {isSubmittingSale ? 'Guardando...' : 'Guardar venta'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
       </section>
     </main>
   );

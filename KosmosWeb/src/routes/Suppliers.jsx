@@ -2,8 +2,8 @@ import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
 import closeIcon from '../assets/icons/close.svg';
-import { useEffect, useState } from 'react';
-import { getSuppliersByBusiness } from '../api/users';
+import { useCallback, useEffect, useState } from 'react';
+import { createSupplier, getSuppliersByBusiness } from '../api/users';
 import '../styles/Suppliers.css';
 
 const supplierMetrics = [
@@ -11,14 +11,6 @@ const supplierMetrics = [
   { label: 'Proveedores activos', value: '126', detail: '88% del total en operacion' },
   { label: 'Nuevos este mes', value: '11', detail: '4 onboarding completados hoy' },
   { label: 'Con productos criticos', value: '7', detail: 'Requieren reposicion inmediata' },
-];
-
-const suppliers = [
-  { name: 'Nova Distribuciones', phone: '+505 8890 1212', email: 'contacto@novadis.com', address: 'Managua, Nicaragua', status: 'activo' },
-  { name: 'Aurum Components', phone: '+505 7990 4200', email: 'ventas@aurumcomp.com', address: 'Leon, Nicaragua', status: 'activo' },
-  { name: 'Verde Supply Co.', phone: '+505 8722 1200', email: 'soporte@verdesupply.com', address: 'Granada, Nicaragua', status: 'activo' },
-  { name: 'Delta Logistics', phone: '+505 9455 3200', email: 'logistica@deltalgt.com', address: 'Masaya, Nicaragua', status: 'revision' },
-  { name: 'Icarus Parts', phone: '+505 6112 9988', email: 'operaciones@icarusparts.com', address: 'Esteli, Nicaragua', status: 'inactivo' },
 ];
 
 const frequentSuppliers = [
@@ -29,109 +21,161 @@ const frequentSuppliers = [
 
 function Suppliers() {
   const [businessSuppliers, setBusinessSuppliers] = useState([]);
+  const [isLoadingSuppliers, setIsLoadingSuppliers] = useState(true);
+  const [suppliersError, setSuppliersError] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
   const [locationFilter, setLocationFilter] = useState('');
+  const [activeBusinessId, setActiveBusinessId] = useState('');
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newSupplierForm, setNewSupplierForm] = useState({ name: '', phone: '', email: '', address: '' });
+  const [isSubmittingSupplier, setIsSubmittingSupplier] = useState(false);
+  const [supplierSubmitError, setSupplierSubmitError] = useState('');
+  const [supplierSubmitSuccess, setSupplierSubmitSuccess] = useState('');
+
+  const resolveBusinessId = useCallback((businessIdParam = null) => {
+    if (businessIdParam) return String(businessIdParam);
+    const id = localStorage.getItem('activeBusinessId');
+    if (id) return String(id);
+    try {
+      const obj = JSON.parse(localStorage.getItem('activeBusiness') || 'null');
+      return obj && (obj.business_id || obj.id || obj._id) ? String(obj.business_id || obj.id || obj._id) : '';
+    } catch (e) {
+      return '';
+    }
+  }, []);
+
+  const fetchSuppliersForBusiness = useCallback(async (businessIdParam = null) => {
+    const businessId = resolveBusinessId(businessIdParam);
+    setActiveBusinessId(businessId || '');
+
+    if (!businessId) {
+      setBusinessSuppliers([]);
+      setSuppliersError('No hay negocio activo seleccionado.');
+      setIsLoadingSuppliers(false);
+      return;
+    }
+
+    setIsLoadingSuppliers(true);
+    setSuppliersError('');
+
+    try {
+      const raw = await getSuppliersByBusiness(businessId);
+      console.debug('[Suppliers] raw suppliers response:', raw);
+
+      let suppliersArr = [];
+      if (Array.isArray(raw)) suppliersArr = raw;
+      else if (raw && typeof raw === 'object') {
+        suppliersArr = raw.data || raw.suppliers || raw.items || raw.results || raw.lista || [];
+        if (!Array.isArray(suppliersArr)) {
+          const arr = Object.values(raw).find(v => Array.isArray(v));
+          suppliersArr = arr || [];
+        }
+      }
+
+      const getNested = (obj, paths) => {
+        for (const p of paths) {
+          const parts = p.split('.');
+          let cur = obj;
+          for (const part of parts) {
+            if (cur == null) break;
+            cur = cur[part];
+          }
+          if (cur != null && cur !== '') return cur;
+        }
+        return '';
+      };
+
+      const mapped = suppliersArr.map(s => ({
+        supplier_id: getNested(s, ['supplier_id', 'id', '_id']),
+        name: getNested(s, ['name', 'nombre', 'company', 'provider_name', 'vendor_name', 'supplier_name']),
+        phone: getNested(s, ['phone', 'telefono', 'phone_number', 'contact.phone', 'contact.phone_number', 'contact_info.phone', 'attributes.phone']),
+        email: getNested(s, ['email', 'mail', 'contact_email', 'contact.email', 'contact_info.email', 'attributes.email']),
+        address: getNested(s, ['address', 'direccion', 'location', 'contact.address', 'contact_info.address', 'attributes.address']),
+        createdAt: getNested(s, ['created_at', 'createdAt', 'created', 'created_on', 'date_added', 'meta.created_at', 'attributes.created_at']) || '',
+      }));
+
+      setBusinessSuppliers(mapped);
+      setSuppliersError('');
+    } catch (err) {
+      console.error('Error fetching suppliers for business', err);
+      setBusinessSuppliers([]);
+      setSuppliersError('No se pudieron cargar los proveedores.');
+    } finally {
+      setIsLoadingSuppliers(false);
+    }
+  }, [resolveBusinessId]);
 
   useEffect(() => {
     let mounted = true;
 
-    async function fetchSuppliersForBusiness(businessIdParam) {
-      const businessId = businessIdParam || (() => {
-        const id = localStorage.getItem('activeBusinessId');
-        if (id) return id;
-        try {
-          const obj = JSON.parse(localStorage.getItem('activeBusiness') || 'null');
-          return obj && (obj.business_id || obj.id || obj._id) ? String(obj.business_id || obj.id || obj._id) : null;
-        } catch (e) { return null; }
-      })();
-
-      if (!businessId) {
-        if (mounted) setBusinessSuppliers([]);
-        return;
-      }
-
-      try {
-        const raw = await getSuppliersByBusiness(businessId);
-        console.debug('[Suppliers] raw suppliers response:', raw);
-
-        // normalize expected shapes to an array of suppliers
-        let suppliersArr = [];
-        if (Array.isArray(raw)) suppliersArr = raw;
-        else if (raw && typeof raw === 'object') {
-          suppliersArr = raw.data || raw.suppliers || raw.items || raw.results || raw.lista || [];
-          if (!Array.isArray(suppliersArr)) {
-            const arr = Object.values(raw).find(v => Array.isArray(v));
-            suppliersArr = arr || [];
-          }
-        }
-
-        const getNested = (obj, paths) => {
-          for (const p of paths) {
-            const parts = p.split('.');
-            let cur = obj;
-            for (const part of parts) {
-              if (cur == null) break;
-              cur = cur[part];
-            }
-            if (cur != null && cur !== '') return cur;
-          }
-          return '';
-        };
-
-        const mapped = suppliersArr.map(s => ({
-          name: getNested(s, ['name', 'nombre', 'company', 'provider_name', 'vendor_name', 'supplier_name']),
-          phone: getNested(s, ['phone', 'telefono', 'phone_number', 'contact.phone', 'contact.phone_number', 'contact_info.phone', 'attributes.phone']),
-          email: getNested(s, ['email', 'mail', 'contact_email', 'contact.email', 'contact_info.email', 'attributes.email']),
-          address: getNested(s, ['address', 'direccion', 'location', 'contact.address', 'contact_info.address', 'attributes.address']),
-          createdAt: getNested(s, ['created_at', 'createdAt', 'created', 'created_on', 'date_added', 'meta.created_at', 'attributes.created_at']) || '',
-        }));
-
-        if (mounted) setBusinessSuppliers(mapped);
-      } catch (err) {
-        console.error('Error fetching suppliers for business', err);
-        if (mounted) setBusinessSuppliers([]);
-      }
-    }
-
     fetchSuppliersForBusiness();
 
     function onActiveBusiness(e) {
+      if (!mounted) return;
       const id = e && e.detail ? e.detail : null;
       fetchSuppliersForBusiness(id);
     }
 
     window.addEventListener('activeBusinessChanged', onActiveBusiness);
     return () => { mounted = false; window.removeEventListener('activeBusinessChanged', onActiveBusiness); };
-  }, []);
-
-  // compute 'Nuevos este mes' (últimos 30 días) and show metrics without 'Proveedores activos'
-  const now = Date.now();
-  const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
-  const newThisMonth = businessSuppliers.reduce((acc, s) => {
-    if (!s.createdAt) return acc;
-    const t = Date.parse(s.createdAt);
-    if (!Number.isNaN(t) && (now - t) <= THIRTY_DAYS) return acc + 1;
-    return acc;
-  }, 0);
+  }, [fetchSuppliersForBusiness]);
 
   const computedMetrics = [
     { label: 'Total de proveedores', value: String(businessSuppliers.length), detail: `${businessSuppliers.length} ligados al negocio` },
     { label: 'Con productos criticos', value: supplierMetrics[3].value, detail: supplierMetrics[3].detail },
   ];
 
-  const [showAddModal, setShowAddModal] = useState(false);
-  const [newSupplierForm, setNewSupplierForm] = useState({ name: '', phone: '', email: '', address: '' });
+  const openAddModal = () => {
+    setSupplierSubmitError('');
+    setSupplierSubmitSuccess('');
+    setShowAddModal(true);
+  };
 
-  const openAddModal = () => setShowAddModal(true);
-  const closeAddModal = () => { setShowAddModal(false); setNewSupplierForm({ name: '', phone: '', email: '', address: '' }); };
+  const closeAddModal = () => {
+    setShowAddModal(false);
+    setNewSupplierForm({ name: '', phone: '', email: '', address: '' });
+    setSupplierSubmitError('');
+    setSupplierSubmitSuccess('');
+    setIsSubmittingSupplier(false);
+  };
 
-  const submitNewSupplier = (e) => {
+  const submitNewSupplier = async (e) => {
     e.preventDefault();
     const { name, phone, email, address } = newSupplierForm;
-    if (!name || name.trim() === '') return;
-    const supplier = { name: name.trim(), phone: phone.trim(), email: email.trim(), address: address.trim(), createdAt: new Date().toISOString() };
-    setBusinessSuppliers(prev => [supplier, ...prev]);
-    closeAddModal();
+    if (!name || name.trim() === '') {
+      setSupplierSubmitError('El nombre del proveedor es obligatorio.');
+      return;
+    }
+
+    const businessId = resolveBusinessId(activeBusinessId);
+    if (!businessId) {
+      setSupplierSubmitError('No hay negocio activo para crear proveedores.');
+      return;
+    }
+
+    setIsSubmittingSupplier(true);
+    setSupplierSubmitError('');
+    setSupplierSubmitSuccess('');
+
+    try {
+      await createSupplier({
+        name: name.trim(),
+        phone: phone.trim(),
+        email: email.trim(),
+        address: address.trim(),
+      });
+      setSupplierSubmitSuccess('Proveedor agregado correctamente.');
+      await fetchSuppliersForBusiness(businessId);
+      setTimeout(() => {
+        closeAddModal();
+      }, 550);
+    } catch (err) {
+      const backendMessage = err?.response?.data?.message;
+      setSupplierSubmitError(backendMessage || 'No se pudo agregar el proveedor.');
+    } finally {
+      setIsSubmittingSupplier(false);
+    }
   };
 
   return (
@@ -193,7 +237,6 @@ function Suppliers() {
             <div className="suppliers-panel-head">
               <h2>Directorio de proveedores</h2>
             </div>
-            {/* aplicar filtros de búsqueda y localidad */}
             {(() => {
               const q = (searchQuery || '').trim().toLowerCase();
               const loc = (locationFilter || '').trim().toLowerCase();
@@ -208,7 +251,6 @@ function Suppliers() {
                 if (!q) return true;
                 return name.includes(q) || phone.includes(q) || email.includes(q) || address.includes(q);
               });
-              // render table using filtered
               return (
                 <div className="suppliers-table-wrap">
                   <table>
@@ -221,11 +263,15 @@ function Suppliers() {
                       </tr>
                     </thead>
                     <tbody>
-                      {filtered.length === 0 ? (
+                      {isLoadingSuppliers ? (
+                        <tr><td colSpan="4">Cargando proveedores...</td></tr>
+                      ) : suppliersError ? (
+                        <tr><td colSpan="4">{suppliersError}</td></tr>
+                      ) : filtered.length === 0 ? (
                         <tr><td colSpan="4">No hay proveedores para el negocio seleccionado.</td></tr>
                       ) : (
                         filtered.map((supplier, idx) => (
-                          <tr key={`${supplier.email || supplier.name}-${idx}`}>
+                          <tr key={`${supplier.supplier_id || supplier.email || supplier.name}-${idx}`}>
                             <td>{supplier.name}</td>
                             <td>{supplier.phone}</td>
                             <td>{supplier.email}</td>
@@ -247,12 +293,16 @@ function Suppliers() {
                   <h3>Agregar nuevo proveedor</h3>
                   <form onSubmit={submitNewSupplier}>
                     <input placeholder="Nombre" value={newSupplierForm.name} onChange={e => setNewSupplierForm({...newSupplierForm, name: e.target.value})} required />
-                    <input placeholder="Teléfono" value={newSupplierForm.phone} onChange={e => setNewSupplierForm({...newSupplierForm, phone: e.target.value})} />
+                    <input placeholder="Telefono" value={newSupplierForm.phone} onChange={e => setNewSupplierForm({...newSupplierForm, phone: e.target.value})} />
                     <input placeholder="Correo" type="email" value={newSupplierForm.email} onChange={e => setNewSupplierForm({...newSupplierForm, email: e.target.value})} />
-                    <input placeholder="Dirección" value={newSupplierForm.address} onChange={e => setNewSupplierForm({...newSupplierForm, address: e.target.value})} />
+                    <input placeholder="Direccion" value={newSupplierForm.address} onChange={e => setNewSupplierForm({...newSupplierForm, address: e.target.value})} />
+                    {supplierSubmitError && <small className="supplier-submit-error">{supplierSubmitError}</small>}
+                    {supplierSubmitSuccess && <small className="supplier-submit-success">{supplierSubmitSuccess}</small>}
                     <div className="modal-actions">
-                      <button type="button" className="btn-cancel" onClick={closeAddModal}>Cancelar</button>
-                      <button type="submit" className="btn-submit">Agregar Proveedor</button>
+                      <button type="button" className="btn-cancel" onClick={closeAddModal} disabled={isSubmittingSupplier}>Cancelar</button>
+                      <button type="submit" className="btn-submit" disabled={isSubmittingSupplier}>
+                        {isSubmittingSupplier ? 'Guardando...' : 'Agregar Proveedor'}
+                      </button>
                     </div>
                   </form>
                 </div>
@@ -290,5 +340,3 @@ function Suppliers() {
 }
 
 export default Suppliers;
-
-
