@@ -2,22 +2,9 @@ import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
 import closeIcon from '../assets/icons/close.svg';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { createSupplier, getSuppliersByBusiness } from '../api/users';
 import '../styles/Suppliers.css';
-
-const supplierMetrics = [
-  { label: 'Total de proveedores', value: '142', detail: 'Incluye 9 nuevos este trimestre' },
-  { label: 'Proveedores activos', value: '126', detail: '88% del total en operacion' },
-  { label: 'Nuevos este mes', value: '11', detail: '4 onboarding completados hoy' },
-  { label: 'Con productos criticos', value: '7', detail: 'Requieren reposicion inmediata' },
-];
-
-const frequentSuppliers = [
-  { name: 'Nova Distribuciones', purchases: '14 compras / mes', lastOrder: 'Pedido: 19 Abr 2026' },
-  { name: 'Aurum Components', purchases: '11 compras / mes', lastOrder: 'Pedido: 17 Abr 2026' },
-  { name: 'Verde Supply Co.', purchases: '9 compras / mes', lastOrder: 'Pedido: 15 Abr 2026' },
-];
 
 function Suppliers() {
   const [businessSuppliers, setBusinessSuppliers] = useState([]);
@@ -121,10 +108,18 @@ function Suppliers() {
     return () => { mounted = false; window.removeEventListener('activeBusinessChanged', onActiveBusiness); };
   }, [fetchSuppliersForBusiness]);
 
-  const computedMetrics = [
-    { label: 'Total de proveedores', value: String(businessSuppliers.length), detail: `${businessSuppliers.length} ligados al negocio` },
-    { label: 'Con productos criticos', value: supplierMetrics[3].value, detail: supplierMetrics[3].detail },
-  ];
+  const computedMetrics = useMemo(() => {
+    const total = businessSuppliers.length;
+    const withContact = businessSuppliers.filter((s) => (s.phone || '').trim() || (s.email || '').trim()).length;
+    const withAddress = businessSuppliers.filter((s) => (s.address || '').trim()).length;
+    return [
+      { label: 'Total de proveedores', value: String(total), detail: `${total} ligados al negocio` },
+      { label: 'Con contacto', value: String(withContact), detail: `${withContact} tienen telefono o correo` },
+      { label: 'Con direccion', value: String(withAddress), detail: `${withAddress} con ubicacion registrada` },
+    ];
+  }, [businessSuppliers]);
+
+  const highlightedSuppliers = useMemo(() => businessSuppliers.slice(0, 3), [businessSuppliers]);
 
   const openAddModal = () => {
     setSupplierSubmitError('');
@@ -206,7 +201,7 @@ function Suppliers() {
             onChange={e => setSearchQuery(e.target.value)}
           />
           <select value={locationFilter} onChange={e => setLocationFilter(e.target.value)} aria-label="Filtro por ubicacion">
-            <option value="">Todo</option>
+            <option value="" disabled hidden>Ubicacion</option>
             <option value="managua">Managua</option>
             <option value="leon">Leon</option>
             <option value="granada">Granada</option>
@@ -312,15 +307,20 @@ function Suppliers() {
 
           <aside className="suppliers-sidepanel">
             <div className="suppliers-side-card">
-              <h3>Proveedores frecuentes</h3>
+              <h3>Proveedores destacados</h3>
               <ul>
-                {frequentSuppliers.map((supplier) => (
-                  <li key={supplier.name}>
+                {highlightedSuppliers.length > 0 ? highlightedSuppliers.map((supplier, idx) => (
+                  <li key={`${supplier.supplier_id || supplier.email || supplier.name}-${idx}`}>
                     <strong>{supplier.name}</strong>
-                    <span>{supplier.purchases}</span>
-                    <small>{supplier.lastOrder}</small>
+                    <span>{supplier.phone || 'Sin telefono'}</span>
+                    <small>{supplier.email || supplier.address || 'Sin detalle adicional'}</small>
                   </li>
-                ))}
+                )) : (
+                  <li>
+                    <strong>Sin proveedores</strong>
+                    <small>No hay datos disponibles para mostrar.</small>
+                  </li>
+                )}
               </ul>
             </div>
 
