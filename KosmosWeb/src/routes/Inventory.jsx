@@ -1,5 +1,5 @@
 import Navbar from '../components/Navbar';
-import lyraIcon from '../assets/icons/lyra.png';
+import lyraIcon from '../assets/icons/lyraIcon.png';
 import notificationIcon from '../assets/icons/notificacion.svg';
 import deleteIcon from '../assets/icons/delete.svg';
 import '../styles/Inventory.css';

@@ -1,6 +1,7 @@
 import Navbar from '../components/Navbar';
-import lyraIcon from '../assets/icons/lyra.png';
-import notificationIcon from '../assets/icons/notificacion.svg';
+import lyraIcon from '../assets/icons/lyraIcon.png';
+import addIcon from '../assets/icons/add.svg';
+import closeIcon from '../assets/icons/close.svg';
 import { useEffect, useState } from 'react';
 import { getSuppliersByBusiness } from '../api/users';
 import '../styles/Suppliers.css';
@@ -82,6 +83,7 @@ function Suppliers() {
           phone: getNested(s, ['phone', 'telefono', 'phone_number', 'contact.phone', 'contact.phone_number', 'contact_info.phone', 'attributes.phone']),
           email: getNested(s, ['email', 'mail', 'contact_email', 'contact.email', 'contact_info.email', 'attributes.email']),
           address: getNested(s, ['address', 'direccion', 'location', 'contact.address', 'contact_info.address', 'attributes.address']),
+          createdAt: getNested(s, ['created_at', 'createdAt', 'created', 'created_on', 'date_added', 'meta.created_at', 'attributes.created_at']) || '',
         }));
 
         if (mounted) setBusinessSuppliers(mapped);
@@ -102,10 +104,35 @@ function Suppliers() {
     return () => { mounted = false; window.removeEventListener('activeBusinessChanged', onActiveBusiness); };
   }, []);
 
+  // compute 'Nuevos este mes' (últimos 30 días) and show metrics without 'Proveedores activos'
+  const now = Date.now();
+  const THIRTY_DAYS = 1000 * 60 * 60 * 24 * 30;
+  const newThisMonth = businessSuppliers.reduce((acc, s) => {
+    if (!s.createdAt) return acc;
+    const t = Date.parse(s.createdAt);
+    if (!Number.isNaN(t) && (now - t) <= THIRTY_DAYS) return acc + 1;
+    return acc;
+  }, 0);
+
   const computedMetrics = [
     { label: 'Total de proveedores', value: String(businessSuppliers.length), detail: `${businessSuppliers.length} ligados al negocio` },
-    ...supplierMetrics.slice(1),
+    { label: 'Con productos criticos', value: supplierMetrics[3].value, detail: supplierMetrics[3].detail },
   ];
+
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newSupplierForm, setNewSupplierForm] = useState({ name: '', phone: '', email: '', address: '' });
+
+  const openAddModal = () => setShowAddModal(true);
+  const closeAddModal = () => { setShowAddModal(false); setNewSupplierForm({ name: '', phone: '', email: '', address: '' }); };
+
+  const submitNewSupplier = (e) => {
+    e.preventDefault();
+    const { name, phone, email, address } = newSupplierForm;
+    if (!name || name.trim() === '') return;
+    const supplier = { name: name.trim(), phone: phone.trim(), email: email.trim(), address: address.trim(), createdAt: new Date().toISOString() };
+    setBusinessSuppliers(prev => [supplier, ...prev]);
+    closeAddModal();
+  };
 
   return (
     <main className="suppliers-page">
@@ -145,7 +172,10 @@ function Suppliers() {
             <option value="matagalpa">Matagalpa</option>
             <option value="jinotepe">Jinotepe</option>
           </select>
-          <button type="button" className="suppliers-primary-btn">Agregar proveedor</button>
+          <button type="button" className="suppliers-primary-btn" onClick={openAddModal}>
+            <img src={addIcon} alt="add" className="suppliers-add-icon" />
+            <span>Agregar Proveedor</span>
+          </button>
         </section>
 
         <section className="suppliers-metrics">
@@ -162,7 +192,6 @@ function Suppliers() {
           <article className="suppliers-panel">
             <div className="suppliers-panel-head">
               <h2>Directorio de proveedores</h2>
-              <span>{businessSuppliers.length} registros</span>
             </div>
             {/* aplicar filtros de búsqueda y localidad */}
             {(() => {
@@ -209,6 +238,26 @@ function Suppliers() {
                 </div>
               );
             })()}
+            {showAddModal && (
+              <div className="supplier-modal-overlay" onMouseDown={closeAddModal}>
+                <div className="supplier-modal" onMouseDown={e => e.stopPropagation()}>
+                  <button className="modal-close" onClick={closeAddModal} aria-label="Cerrar">
+                    <img src={closeIcon} alt="close" width="18" height="18" />
+                  </button>
+                  <h3>Agregar nuevo proveedor</h3>
+                  <form onSubmit={submitNewSupplier}>
+                    <input placeholder="Nombre" value={newSupplierForm.name} onChange={e => setNewSupplierForm({...newSupplierForm, name: e.target.value})} required />
+                    <input placeholder="Teléfono" value={newSupplierForm.phone} onChange={e => setNewSupplierForm({...newSupplierForm, phone: e.target.value})} />
+                    <input placeholder="Correo" type="email" value={newSupplierForm.email} onChange={e => setNewSupplierForm({...newSupplierForm, email: e.target.value})} />
+                    <input placeholder="Dirección" value={newSupplierForm.address} onChange={e => setNewSupplierForm({...newSupplierForm, address: e.target.value})} />
+                    <div className="modal-actions">
+                      <button type="button" className="btn-cancel" onClick={closeAddModal}>Cancelar</button>
+                      <button type="submit" className="btn-submit">Agregar Proveedor</button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            )}
           </article>
 
           <aside className="suppliers-sidepanel">

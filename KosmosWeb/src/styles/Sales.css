@@ -23,90 +23,7 @@
   font-family: 'Space Grotesk', sans-serif;
 }
 
-.sales-topbar {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 1rem;
-}
-
-.sales-topbar-search {
-  flex: 1;
-  max-width: 28rem;
-}
-
-.sales-topbar-search input {
-  width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.22);
-  color: #eff7ff;
-  border-radius: 0.82rem;
-  padding: 0.72rem 0.84rem;
-  font-family: inherit;
-  box-sizing: border-box;
-}
-
-.sales-topbar-search input::placeholder {
-  color: rgba(236, 247, 255, 0.85);
-}
-
-.sales-topbar-actions {
-  display: flex;
-  align-items: center;
-  gap: 0.72rem;
-}
-
-.sales-notification-btn {
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.22);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  cursor: pointer;
-}
-
-.sales-notification-btn img {
-  width: 1.12rem;
-  height: 1.12rem;
-  object-fit: contain;
-}
-
-.sales-notification-dot {
-  width: 0.52rem;
-  height: 0.52rem;
-  border-radius: 50%;
-  background: #ff476d;
-  border: 2px solid #ffffff;
-  position: absolute;
-  top: -0.16rem;
-  right: -0.16rem;
-}
-
-.sales-lyra-chip {
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.22);
-  color: #ffffff;
-  border-radius: 0.72rem;
-  padding: 0.36rem 0.66rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.44rem;
-  font-family: inherit;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.sales-lyra-chip img {
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 0.4rem;
-  object-fit: contain;
-  background: #ffffff;
-}
+/* Topbar controls removed: search, notifications and lyra chip were removed from JSX */
 
 .sales-header {
   margin-top: 1.1rem;
@@ -128,9 +45,16 @@
 
 .sales-toolbar {
   margin-top: 1.15rem;
-  display: grid;
-  grid-template-columns: 1.35fr 0.85fr 0.85fr auto;
-  gap: 0.74rem;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-bottom: 0.4rem; /* reduce space below toolbar */
+}
+
+/* place toolbar in left column of grid so widths line up */
+.sales-toolbar {
+  grid-column: 1 / 2;
+  margin-bottom: 0.9rem;
 }
 
 .sales-toolbar input,
@@ -139,62 +63,133 @@
   background: #ffffff;
   color: #1a255d;
   border-radius: 0.8rem;
-  padding: 0.74rem 0.84rem;
+  padding: 0.66rem 0.72rem;
   font-family: inherit;
-  width: 100%;
   box-sizing: border-box;
 }
 
+.sales-toolbar input[type="search"] {
+  flex: 1 1 240px; /* reduced base width so dropdown + date + button fit */
+  min-width: 160px;
+  max-width: 360px;
+}
+
+.sales-toolbar .sales-period-select,
+.sales-toolbar .sales-inline-date {
+  flex: 0 0 auto;
+}
+
+.sales-period-select {
+  width: auto;
+  max-width: 12rem;
+  font-size: 0.9rem; /* smaller selected text */
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2rem; /* space for dropdown icon */
+  background: #ffffff url('../assets/icons/dropdown.svg') no-repeat right 0.8rem center;
+  background-size: 1rem 1rem;
+  cursor: pointer;
+}
+
+.sales-date-pop {
+  display: inline-block;
+  margin-left: 0.5rem;
+}
+
+.sales-date-pop input[type="date"] {
+  border: 1px solid #d8e0f6;
+  border-radius: 0.6rem;
+  padding: 0.5rem 0.6rem;
+  font-family: inherit;
+}
+
+.sales-date-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+/* removed inline 'o' label */
+
+.sales-inline-date {
+  border: 1px solid #d8e0f6;
+  border-radius: 0.6rem;
+  padding: 0.45rem 0.5rem;
+  font-family: inherit;
+}
+
+/* Primary button with add icon, matching Suppliers' style */
 .sales-primary-btn {
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  background: rgba(255, 255, 255, 0.2);
-  color: #f2fbff;
+  border: 1px solid rgba(0,0,0,0.06);
+  background: #ffffff;
+  color: var(--sales-title-blue);
   font-weight: 700;
   font-family: inherit;
-  padding: 0.74rem 1.02rem;
+  padding: 0.6rem 0.9rem;
   border-radius: 0.8rem;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
+.sales-primary-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(2,18,72,0.08);
+}
+
+.sales-add-icon {
+  width: 1rem;
+  height: 1rem;
+  filter: none;
+}
+
+/* Lyra recommendation card removed from JSX; styles left intentionally minimal */
 .sales-metrics {
-  margin-top: 0.95rem;
+  margin: 0 0 0.35rem 0; /* bring metrics closer to toolbar */
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.78rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.64rem; /* slightly tighter between cards */
+  grid-column: 1 / 2; /* occupy the left column of .sales-grid so width matches the sales panel */
+  grid-row: 2 / 3;
 }
 
 .sales-metric-card {
-  background: var(--sales-white);
+  background: #ffffff;
   border: 1px solid var(--sales-border);
-  border-radius: 0.86rem;
-  padding: 0.74rem 0.82rem;
+  border-radius: 0.8rem;
+  padding: 0.9rem 1rem;
   display: flex;
   flex-direction: column;
-  gap: 0.14rem;
+  gap: 0.35rem;
+  min-height: 4.6rem;
 }
 
 .sales-metric-card span {
   color: var(--sales-muted);
-  font-size: 0.8rem;
+  font-size: 1rem;
+  font-weight: 600;
 }
 
 .sales-metric-card strong {
   color: var(--sales-title-blue);
-  font-size: 1.35rem;
+  font-size: 1.8rem;
   line-height: 1.08;
 }
 
 .sales-metric-card small {
   color: #6f7ba4;
-  font-size: 0.72rem;
+  font-size: 0.9rem;
 }
 
 .sales-grid {
   margin-top: 0.95rem;
   display: grid;
   grid-template-columns: minmax(0, 2.18fr) minmax(18rem, 1fr);
-  gap: 0.88rem;
+  grid-template-rows: auto auto 1fr; /* toolbar, metrics, history */
+  gap: 0.5rem 0.88rem; /* row-gap smaller to bring rows closer; keep column gap */
   align-items: start;
 }
 
@@ -209,6 +204,8 @@
 .sales-panel {
   padding: 0.76rem;
   align-self: start;
+  grid-column: 1 / 2;
+  grid-row: 3 / 4;
 }
 
 .sales-panel-head {
@@ -232,6 +229,31 @@
 
 .sales-table-wrap {
   overflow-x: auto;
+}
+
+.sales-debug {
+  margin: 0.5rem 0 0.6rem 0;
+  padding: 0.6rem;
+  background: #f7f9ff;
+  border: 1px dashed #d7e0ff;
+  border-radius: 0.6rem;
+}
+.sales-empty {
+  color: #4b5a8f;
+}
+.sales-debug-title {
+  font-weight: 700;
+  color: #0f2169;
+  margin-bottom: 0.35rem;
+}
+.sales-debug-pre {
+  max-height: 8rem;
+  overflow: auto;
+  background: #fff;
+  padding: 0.5rem;
+  border-radius: 0.4rem;
+  border: 1px solid #eef2ff;
+  font-size: 0.78rem;
 }
 
 .sales-panel table {
@@ -287,6 +309,8 @@
   flex-direction: column;
   gap: 0.88rem;
   align-self: start;
+  grid-column: 2 / 3;
+  grid-row: 2 / 4; /* start with metrics and span down to include history */
 }
 
 .sales-side-card {

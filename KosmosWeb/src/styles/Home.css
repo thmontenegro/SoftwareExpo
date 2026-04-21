@@ -35,7 +35,7 @@
   width: 260px;
   border: 1px solid rgba(255,255,255,0.35);
   background: rgba(255,255,255,0.22);
-  color: #000c78;
+  color: #ffffff;
   border-radius: 0.82rem;
   padding: 0.38rem 2.2rem 0.38rem 0.7rem;
   font-family: 'Space Grotesk', sans-serif;
@@ -54,7 +54,7 @@
 }
 
 .home-floating-select option {
-  color: #000c78;
+  color: #ffffff;
   background: #fff;
 }
 

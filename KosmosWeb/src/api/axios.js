@@ -9,9 +9,25 @@ const API = axios.create({
 
 // interceptor para JWT
 API.interceptors.request.use((config) => {
-  const token = localStorage.getItem("token");
+  // support multiple possible storage keys for the JWT
+  const tokenKeys = ['token', 'authToken', 'accessToken'];
+  let token = null;
+  let usedKey = null;
+  for (const k of tokenKeys) {
+    const t = localStorage.getItem(k);
+    if (t) { token = t; usedKey = k; break; }
+  }
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
+    console.log(`[AXIOS DEBUG] Using token from localStorage key: ${usedKey}`);
+  }
+  // Attach active business id if available
+  const activeBusinessId = localStorage.getItem('activeBusinessId') || (() => {
+    try { const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null'); return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : null; } catch(e){ return null; }
+  })();
+  if (activeBusinessId) {
+    config.headers['X-Business-ID'] = activeBusinessId;
+    console.log('[AXIOS DEBUG] X-Business-ID header set:', activeBusinessId);
   }
   // Debug: mostrar el header Authorization en cada request
   if (config.headers.Authorization) {

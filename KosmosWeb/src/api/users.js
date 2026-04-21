@@ -18,7 +18,22 @@ export const createBusiness = (data) => API.post("/businesses/", data);
 // obtener negocios del usuario autenticado
 export const getMyBusinesses = async () => {
   const res = await API.get("/businesses/my");
-  return res.data?.data || [];
+  const arr = res.data?.data || res.data?.businesses || res.data || [];
+  try {
+    const existing = localStorage.getItem('activeBusinessId');
+    if (!existing && Array.isArray(arr) && arr.length > 0) {
+      const first = arr[0];
+      const id = first.business_id || first.id || first._id || first.businessId || null;
+      if (id) {
+        localStorage.setItem('activeBusinessId', String(id));
+        try { localStorage.setItem('activeBusiness', JSON.stringify(first)); } catch (e) {}
+        console.log('[API] set activeBusinessId from getMyBusinesses:', id);
+      }
+    }
+  } catch (e) {
+    console.debug('Error setting activeBusinessId from getMyBusinesses', e);
+  }
+  return arr;
 };
 
 // obtener productos (incluye proveedor) por negocio
@@ -61,3 +76,5 @@ export const updateUser = async (id, userData) => {
   const res = await API.put(`/users/${id}`, userData);
   return res.data;
 };
+
+// sales-related helpers moved to src/api/sales.js

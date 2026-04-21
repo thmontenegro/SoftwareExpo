@@ -98,16 +98,77 @@
 }
 
 .suppliers-primary-btn {
-  border: 1px solid rgba(255, 255, 255, 0.42);
-  background: rgba(255, 255, 255, 0.2);
-  color: #f2fbff;
+  border: 1px solid rgba(0,0,0,0.06);
+  background: #ffffff;
+  color: var(--suppliers-title-blue);
   font-weight: 700;
   font-family: inherit;
-  padding: 0.74rem 1.02rem;
+  padding: 0.6rem 0.9rem;
   border-radius: 0.8rem;
   cursor: pointer;
   white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
+
+.suppliers-primary-btn:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 18px rgba(2,18,72,0.08);
+}
+
+.suppliers-add-icon {
+  width: 1rem;
+  height: 1rem;
+  filter: none;
+}
+
+/* Modal for adding supplier */
+.supplier-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 60;
+}
+.supplier-modal {
+  background: #fff;
+  border-radius: 0.8rem;
+  padding: 1.1rem;
+  width: 420px;
+  box-shadow: 0 12px 40px rgba(2,18,72,0.12);
+}
+.supplier-modal h3 { margin: 0 0 0.6rem 0; color: var(--suppliers-title-blue); }
+.supplier-modal .modal-actions .btn-cancel {
+  background: var(--suppliers-title-blue);
+  color: #fff;
+  border: none;
+  font-weight: 700;
+  border-radius: 0.9rem;
+  padding: 0.55rem 0.9rem;
+}
+.supplier-modal .modal-actions .btn-submit {
+  background: #ffffff;
+  color: var(--suppliers-title-blue);
+  border: 1px solid var(--suppliers-border);
+  font-weight: 700;
+  border-radius: 0.9rem;
+  padding: 0.55rem 0.9rem;
+}
+.supplier-modal .modal-actions .btn-submit:hover,
+.supplier-modal .modal-actions .btn-cancel:hover { transform: translateY(-2px); }
+.supplier-modal form { display: flex; flex-direction: column; gap: 0.6rem; }
+.supplier-modal input {
+  padding: 0.6rem 0.7rem;
+  border: 1px solid #e3e8ff;
+  border-radius: 0.5rem;
+}
+.supplier-modal .modal-actions { display:flex; gap:0.6rem; justify-content:flex-end; margin-top:0.4rem; }
+.supplier-modal .modal-actions button { padding: 0.55rem 0.9rem; border-radius:0.5rem; }
+.supplier-modal .modal-close { background: transparent; border: none; cursor: pointer; position:absolute; right:12px; top:12px; }
 
 .suppliers-metrics {
   margin-top: 0.95rem;
