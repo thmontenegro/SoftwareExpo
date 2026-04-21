@@ -18,12 +18,47 @@ export const getSales = async (params = {}) => {
   if (activeBusinessId) headers['X-Business-ID'] = activeBusinessId;
 
   console.debug('[getSales] request params:', params, 'headers:', headers);
-
-  const res = await API.get('/sales', { params, headers });
-  // normalize common shapes
-  return res.data?.data || res.data?.sales || res.data || res;
+  try {
+    console.debug('[getSales] using API baseURL:', API.defaults && API.defaults.baseURL);
+    const res = await API.get('/sales/', { params, headers });
+    return res.data?.data || res.data?.sales || res.data || res;
+  } catch (err) {
+    console.error('[getSales] network/error response:', err?.message || err);
+    try {
+      console.error('[getSales] axios error response.data:', err.response && err.response.data);
+      console.error('[getSales] axios error response.status:', err.response && err.response.status);
+      console.error('[getSales] axios error request:', err.request);
+    } catch (e) {}
+    throw err;
+  }
 };
 
 export default {
   getSales,
+};
+
+// obtener resumen/metricas de ventas para el dashboard
+export const getSalesSummary = async (params = {}) => {
+  const tokenKeys = ['token', 'authToken', 'accessToken'];
+  let token = null;
+  for (const k of tokenKeys) {
+    const t = localStorage.getItem(k);
+    if (t) { token = t; break; }
+  }
+  const activeBusinessId = localStorage.getItem('activeBusinessId') || (() => {
+    try { const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null'); return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : null; } catch(e){ return null; }
+  })();
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (activeBusinessId) headers['X-Business-ID'] = activeBusinessId;
+
+  console.debug('[getSalesSummary] request params:', params, 'headers:', headers);
+  try {
+    const res = await API.get('/sales/summary', { params, headers });
+    return res.data?.data || res.data || res;
+  } catch (err) {
+    console.error('[getSalesSummary] error:', err?.message || err);
+    try { console.error('[getSalesSummary] axios response:', err.response && err.response.data); } catch(e){}
+    throw err;
+  }
 };

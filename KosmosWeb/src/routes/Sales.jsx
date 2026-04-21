@@ -1,6 +1,6 @@
 import Navbar from '../components/Navbar';
 import { useState, useMemo, useEffect } from 'react';
-import { getSales } from '../api/sales';
+import { getSales, getSalesSummary } from '../api/sales';
 import { getMyBusinesses } from '../api/users';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
@@ -15,9 +15,32 @@ const topProducts = [
 
 // --- Helper utilities
 const formatCurrency = (value) => {
-  if (typeof value === 'number') return `$${value.toLocaleString('es-ES')}`;
-  if (!value) return '$0.00';
-  return String(value);
+  const n = (typeof value === 'number') ? value : (value ? Number(String(value).replace(/[^0-9.-]+/g, '')) : NaN);
+  if (!isFinite(n)) return 'C$0.00';
+  return 'C$' + new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n);
+};
+
+// parse currency-like strings into a number, tolerant of both "1,234.56" and "1.234,56"
+const parseCurrencyToNumber = (input) => {
+  if (typeof input === 'number') return input;
+  if (!input) return 0;
+  const str = String(input).trim();
+  const hasDot = str.indexOf('.') !== -1;
+  const hasComma = str.indexOf(',') !== -1;
+  let cleaned = str.replace(/[^0-9.,-]/g, '');
+  if (hasDot && hasComma) {
+    if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+      // european style: 1.234,56 -> 1234.56
+      cleaned = cleaned.replace(/\./g, '').replace(/,/g, '.');
+    } else {
+      // us style with thousand separators: 1,234.56 -> 1234.56
+      cleaned = cleaned.replace(/,/g, '');
+    }
+  } else {
+    cleaned = cleaned.replace(/,/g, '');
+  }
+  const n = Number(cleaned);
+  return isFinite(n) ? n : 0;
 };
 
 const getRange = (period, selectedDate, todayIso) => {
@@ -52,10 +75,16 @@ const findFirstArray = (obj) => {
 const mapSale = (s) => {
   const id = s.id || s._id || s.sale_id || s.saleId || s.transaction_id || s.txn || '';
   const totalRaw = s.total || s.amount || s.total_amount || s.value || 0;
-  const totalStr = typeof totalRaw === 'number' ? `$${totalRaw.toLocaleString('es-ES')}` : String(totalRaw || '');
-  const iso = s.isoDate || s.date_iso || s.date || s.created_at || s.createdAt || s.created || '';
+  const totalStr = formatCurrency(totalRaw);
+  // prefer backend's sale_date field
+  const iso = s.sale_date || s.isoDate || s.date_iso || s.date || s.created_at || s.createdAt || s.created || '';
   const isoDate = (typeof iso === 'string' && iso.length >= 10) ? iso.slice(0,10) : '';
-  const dateDisplay = s.date_display || s.date_formatted || (isoDate ? new Date(isoDate+'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' }) : '');
+  let dateDisplay = '';
+  try {
+    if (s.sale_date) dateDisplay = new Date(s.sale_date).toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+    else if (s.date_display) dateDisplay = s.date_display;
+    else if (isoDate) dateDisplay = new Date(isoDate + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
+  } catch (e) { dateDisplay = '' }
   const status = s.status || s.state || s.payment_status || '';
   const employee = (s.employee && (s.employee.name || s.employee.full_name)) || s.user_name || s.seller || (s.user && (s.user.name || s.user.email)) || '';
   const quantity = Number(s.quantity || s.quantity_sold || s.units || 0) || (Array.isArray(s.items) ? s.items.reduce((a,i)=>a + (Number(i.quantity||i.qty||0) || 0), 0) : 0);
@@ -68,12 +97,19 @@ function Sales() {
 
   const todayIso = new Date().toISOString().slice(0, 10);
 
+  const [searchEmployee, setSearchEmployee] = useState('');
   const [salesRowsState, setSalesRowsState] = useState([]);
   const [lastFetchParams, setLastFetchParams] = useState(null);
   const [rawResponse, setRawResponse] = useState(null);
   const [missingBusiness, setMissingBusiness] = useState(false);
+  const [summaryState, setSummaryState] = useState(null);
+  const [errorState, setErrorState] = useState(null);
   // filteredRows reflects server-provided sales (we request by date range)
-  const filteredRows = salesRowsState;
+  const filteredRows = useMemo(() => {
+    if (!searchEmployee || !searchEmployee.trim()) return salesRowsState;
+    const q = searchEmployee.trim().toLowerCase();
+    return salesRowsState.filter((r) => (String(r.employee || '').toLowerCase().includes(q)));
+  }, [salesRowsState, searchEmployee]);
 
   useEffect(() => {
     let mounted = true;
@@ -135,10 +171,26 @@ function Sales() {
         const mapped = (arr || []).map(mapSale);
         console.debug('[Sales] mapped sales count:', mapped.length, mapped.slice(0,3));
         setSalesRowsState(mapped);
+
+        // fetch aggregated summary for metrics (if available)
+        try {
+          const summary = await getSalesSummary({ start_date: params.start_date, end_date: params.end_date });
+          console.debug('[Sales] sales summary:', summary);
+          if (summary && summary.total_revenue !== undefined) {
+            // attach summary values to metrics by setting a small state object
+            setSummaryState(summary);
+          }
+        } catch (e) {
+          console.debug('[Sales] summary fetch failed', e);
+        }
       } catch (err) {
         // improved error logging for network issues
         console.error('Error fetching sales', err?.message || err);
         try { console.debug('Axios error object:', err && (err.toJSON ? err.toJSON() : err)); } catch (e) {}
+        // surface HTTP status if available
+        const status = err && err.response && err.response.status;
+        const detail = err && err.response && (err.response.data?.message || err.response.data) || err.message;
+        setErrorState(status ? `Error al obtener ventas (${status}): ${detail}` : `Error al obtener ventas: ${err.message || err}`);
         setSalesRowsState([]);
       }
     };
@@ -150,11 +202,20 @@ function Sales() {
   const computedMetrics = useMemo(() => {
     const ventas = filteredRows.length;
     const ingresosRaw = filteredRows.reduce((acc, r) => {
-      const num = Number(String(r.total || '').replace(/[^0-9.-]+/g, '')) || 0;
+      const num = parseCurrencyToNumber(r.total || 0) || 0;
       return acc + num;
     }, 0);
-    const ingresos = `$${ingresosRaw.toLocaleString('es-ES')}`;
+    const ingresos = formatCurrency(ingresosRaw);
     const productos = filteredRows.reduce((acc, r) => acc + (Number(r.quantity) || 0), 0);
+
+    // Prefer server-provided summary when available
+    if (summaryState) {
+      return [
+        { label: 'Ventas', value: String(summaryState.total_sales || ventas), detail: 'En el periodo seleccionado' },
+        { label: 'Ingresos Generados', value: formatCurrency(summaryState.total_revenue), detail: 'Total para el periodo' },
+        { label: 'Canceladas', value: String(summaryState.total_cancelled || 0), detail: 'Ventas canceladas' },
+      ];
+    }
 
     return [
       { label: 'Ventas', value: String(ventas), detail: 'En el periodo seleccionado' },
@@ -177,7 +238,13 @@ function Sales() {
 
         <section className="sales-grid">
           <section className="sales-toolbar">
-            <input type="search" placeholder="Buscar venta" />
+            <input
+              type="search"
+              placeholder="Buscar empleado"
+              value={searchEmployee}
+              onChange={(e) => setSearchEmployee(e.target.value)}
+              aria-label="Buscar empleado"
+            />
 
             <select
               className="sales-period-select"
@@ -223,17 +290,7 @@ function Sales() {
               <h2>Historial de ventas</h2>
               <span>{filteredRows.length} movimientos</span>
             </div>
-            {/* Debug output: show a sample of fetched sales to help diagnose rendering issues */}
-            <div className="sales-debug">
-              {filteredRows.length === 0 ? (
-                <div className="sales-empty">No hay ventas para el periodo seleccionado. Ultimos params: {lastFetchParams ? JSON.stringify(lastFetchParams) : '-'}</div>
-              ) : (
-                <div>
-                  <div className="sales-debug-title">Muestra de ventas (primeros 3):</div>
-                  <pre className="sales-debug-pre">{JSON.stringify(filteredRows.slice(0,3), null, 2)}</pre>
-                </div>
-              )}
-            </div>
+            {/* sales debug removed */}
             <div className="sales-table-wrap">
               <table className="sales-table">
                 <colgroup>
