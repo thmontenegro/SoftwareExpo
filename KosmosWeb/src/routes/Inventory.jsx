@@ -1,23 +1,10 @@
+import { useEffect, useMemo, useState } from 'react';
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
 import deleteIcon from '../assets/icons/delete.svg';
+import { getMyBusinesses, getProductsByBusiness } from '../api/users';
 import '../styles/Inventory.css';
-
-const inventoryMetrics = [
-  { label: 'Total de productos', value: '1,264', detail: '32 nuevos esta semana' },
-  { label: 'Stock bajo', value: '49', detail: '12 requieren pedido hoy' },
-  { label: 'Agotados', value: '18', detail: '6 de alta rotacion' },
-  { label: 'Valor estimado', value: '$289K', detail: 'Actualizado hoy 08:30' },
-];
-
-const inventoryRows = [
-  { sku: 'KSM-1002', product: 'Sensor XR-12', category: 'Electronica', stock: 245, location: 'Bodega A1', status: 'disponible' },
-  { sku: 'KSM-2034', product: 'Modulo Vento', category: 'Repuestos', stock: 78, location: 'Bodega B3', status: 'stock-bajo' },
-  { sku: 'KSM-3350', product: 'Kit Aurora', category: 'Empaques', stock: 0, location: 'Bodega C2', status: 'agotado' },
-  { sku: 'KSM-4470', product: 'Cable Flux', category: 'Accesorios', stock: 502, location: 'Bodega A2', status: 'disponible' },
-  { sku: 'KSM-5501', product: 'Control Helix', category: 'Electronica', stock: 14, location: 'Bodega D1', status: 'stock-bajo' },
-];
 
 const statusLabels = {
   disponible: 'Disponible',
@@ -25,19 +12,168 @@ const statusLabels = {
   agotado: 'Agotado',
 };
 
-const criticalProducts = [
-  { name: 'Kit Aurora', stock: '0 unidades', movement: 'Sin stock desde ayer' },
-  { name: 'Control Helix', stock: '14 unidades', movement: 'Consumo alto en 24h' },
-  { name: 'Modulo Vento', stock: '78 unidades', movement: 'Llegara minimo manana' },
-];
+const getStockStatus = (stock) => {
+  const qty = Number(stock || 0);
+  if (qty <= 0) return 'agotado';
+  if (qty <= 10) return 'stock-bajo';
+  return 'disponible';
+};
 
-const recentMovements = [
-  { item: 'Entrada de Cable Flux', detail: '+120 unidades - 20 Abr 2026' },
-  { item: 'Salida de Sensor XR-12', detail: '-42 unidades - 20 Abr 2026' },
-  { item: 'Ajuste de inventario', detail: 'Kit Aurora - 19 Abr 2026' },
-];
+const formatCurrency = (value) => {
+  const n = Number(value || 0);
+  if (!Number.isFinite(n)) return 'C$0.00';
+  return `C$${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
+};
 
 function Inventory() {
+  const CAN_CREATE_PRODUCT = false;
+  const [products, setProducts] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [stockFilter, setStockFilter] = useState('todos');
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorState, setErrorState] = useState('');
+  const [productActionInfo, setProductActionInfo] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+
+    const fetchInventory = async () => {
+      setIsLoading(true);
+      setErrorState('');
+
+      try {
+        let businessId = localStorage.getItem('activeBusinessId') || (() => {
+          try {
+            const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null');
+            return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : '';
+          } catch (e) {
+            return '';
+          }
+        })();
+
+        if (!businessId) {
+          const businesses = await getMyBusinesses();
+          if (Array.isArray(businesses) && businesses.length > 0) {
+            const first = businesses[0];
+            businessId = String(first.business_id || first.id || first._id || first.businessId || '');
+            if (businessId) {
+              localStorage.setItem('activeBusinessId', businessId);
+              try { localStorage.setItem('activeBusiness', JSON.stringify(first)); } catch (e) {}
+            }
+          }
+        }
+
+        if (!businessId) {
+          if (mounted) {
+            setProducts([]);
+            setErrorState('No hay negocio activo seleccionado.');
+          }
+          return;
+        }
+
+        const raw = await getProductsByBusiness(businessId);
+        const list = Array.isArray(raw) ? raw : [];
+
+        const mapped = list.map((p, idx) => {
+          const stock = Number(p.stock_quantity || 0);
+          const unitPrice = Number(p.price || 0);
+          return {
+            sku: String(p.product_id || p.id || p._id || `prod-${idx}`),
+            product: p.name || 'Sin nombre',
+            description: p.description || 'Sin descripcion',
+            stock,
+            supplier: p.supplier_name || 'Sin proveedor',
+            status: getStockStatus(stock),
+            price: unitPrice,
+            createdAt: p.created_at || '',
+          };
+        });
+
+        if (mounted) {
+          setProducts(mapped);
+          setErrorState('');
+        }
+      } catch (err) {
+        const backendMessage = err?.response?.data?.message;
+        if (mounted) {
+          setProducts([]);
+          setErrorState(backendMessage || 'No se pudo cargar el inventario.');
+        }
+      } finally {
+        if (mounted) setIsLoading(false);
+      }
+    };
+
+    fetchInventory();
+
+    const onActiveBusiness = (event) => {
+      if (!mounted) return;
+      const nextBusinessId = event?.detail;
+      if (nextBusinessId) localStorage.setItem('activeBusinessId', String(nextBusinessId));
+      fetchInventory();
+    };
+
+    window.addEventListener('activeBusinessChanged', onActiveBusiness);
+    return () => {
+      mounted = false;
+      window.removeEventListener('activeBusinessChanged', onActiveBusiness);
+    };
+  }, []);
+
+  const filteredRows = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return products.filter((item) => {
+      const matchesSearch = !q
+        || item.product.toLowerCase().includes(q)
+        || item.sku.toLowerCase().includes(q)
+        || item.supplier.toLowerCase().includes(q);
+      if (!matchesSearch) return false;
+      if (stockFilter === 'todos') return true;
+      return item.status === stockFilter;
+    });
+  }, [products, searchQuery, stockFilter]);
+
+  const totalValue = useMemo(
+    () => products.reduce((acc, item) => acc + (Number(item.stock) * Number(item.price || 0)), 0),
+    [products],
+  );
+
+  const inventoryMetrics = useMemo(() => {
+    const lowStock = products.filter((p) => p.status === 'stock-bajo').length;
+    const outOfStock = products.filter((p) => p.status === 'agotado').length;
+    return [
+      { label: 'Total de productos', value: String(products.length), detail: `${products.length} registrados en el negocio` },
+      { label: 'Stock bajo', value: String(lowStock), detail: lowStock ? 'Requieren reposicion pronto' : 'Sin alertas de stock bajo' },
+      { label: 'Agotados', value: String(outOfStock), detail: outOfStock ? 'Sin existencias actualmente' : 'Todos con disponibilidad' },
+      { label: 'Valor estimado', value: formatCurrency(totalValue), detail: 'Calculado con stock x precio' },
+    ];
+  }, [products, totalValue]);
+
+  const criticalProducts = useMemo(
+    () => products.filter((p) => p.status !== 'disponible').slice(0, 4),
+    [products],
+  );
+
+  const recentProducts = useMemo(() => {
+    const sorted = [...products].sort((a, b) => {
+      const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+      const bTime = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+      return bTime - aTime;
+    });
+    return sorted.slice(0, 4);
+  }, [products]);
+
+  const inventoryAlerts = useMemo(() => {
+    const lowStock = products.filter((p) => p.status === 'stock-bajo').length;
+    const outOfStock = products.filter((p) => p.status === 'agotado').length;
+    const withSupplier = products.filter((p) => p.supplier && p.supplier !== 'Sin proveedor').length;
+    return [
+      { title: 'Reposicion urgente', detail: `${outOfStock} productos agotados y ${lowStock} con stock bajo.` },
+      { title: 'Cobertura con proveedor', detail: `${withSupplier} productos tienen proveedor asociado.` },
+      { title: 'Productos visibles', detail: `${filteredRows.length} productos segun filtros actuales.` },
+    ];
+  }, [products, filteredRows.length]);
+
   return (
     <main className="inventory-page">
       <Navbar />
@@ -56,68 +192,95 @@ function Inventory() {
           <p>Gestion integral de productos, stock y reposiciones prioritarias</p>
         </header>
 
-        <section className="inventory-toolbar">
-          <input type="search" placeholder="Buscar producto o SKU" />
-          <select defaultValue="todos" aria-label="Filtro principal">
-            <option value="todos">Todo</option>
-            <option value="bodega-a1">Bodega A1</option>
-            <option value="bodega-b3">Bodega B3</option>
-            <option value="bodega-d1">Bodega D1</option>
-          </select>
-          <button type="button" className="inventory-primary-btn">
-            <img src={addIcon} alt="add" className="inventory-add-icon" />
-            <span>Agregar Producto</span>
-          </button>
-        </section>
-
-        <section className="inventory-metrics">
-          {inventoryMetrics.slice(0, 2).map((metric) => (
-            <article key={metric.label} className="inventory-metric-card">
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
-              <small>{metric.detail}</small>
-            </article>
-          ))}
-        </section>
-
         <section className="inventory-grid">
+          <section className="inventory-toolbar">
+            <input
+              type="search"
+              placeholder="Buscar producto o ID"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+            />
+            <select value={stockFilter} onChange={(e) => setStockFilter(e.target.value)} aria-label="Filtro principal">
+              <option value="todos">Todo</option>
+              <option value="disponible">Disponible</option>
+              <option value="stock-bajo">Stock bajo</option>
+              <option value="agotado">Agotado</option>
+            </select>
+            <button
+              type="button"
+              className="inventory-primary-btn"
+              disabled={!CAN_CREATE_PRODUCT}
+              onClick={() => {
+                if (!CAN_CREATE_PRODUCT) {
+                  setProductActionInfo('Crear productos no esta disponible: el backend actual solo expone listado de productos.');
+                }
+              }}
+              title={!CAN_CREATE_PRODUCT ? 'No disponible con los endpoints actuales' : 'Agregar Producto'}
+            >
+              <img src={addIcon} alt="add" className="inventory-add-icon" />
+              <span>Agregar Producto</span>
+            </button>
+          </section>
+          {!CAN_CREATE_PRODUCT && productActionInfo && (
+            <small className="inventory-action-info">{productActionInfo}</small>
+          )}
+
+          <section className="inventory-metrics">
+            {inventoryMetrics.slice(0, 3).map((metric) => (
+              <article key={metric.label} className="inventory-metric-card">
+                <span>{metric.label}</span>
+                <strong>{metric.value}</strong>
+                <small>{metric.detail}</small>
+              </article>
+            ))}
+          </section>
+
           <article className="inventory-panel">
             <div className="inventory-panel-head">
               <h2>Inventario general</h2>
+              <span>{filteredRows.length} registros</span>
             </div>
             <div className="inventory-table-wrap">
               <table>
                 <thead>
                   <tr>
-                    <th>SKU</th>
+                    <th>ID</th>
                     <th>Producto</th>
-                    <th>Categoria</th>
+                    <th>Descripcion</th>
                     <th>Stock</th>
-                    <th>Ubicacion</th>
+                    <th>Proveedor</th>
                     <th>Estado</th>
                     <th className="inventory-actions-col" aria-label="Eliminar" />
                   </tr>
                 </thead>
                 <tbody>
-                  {inventoryRows.map((item) => (
-                    <tr key={item.sku}>
-                      <td>{item.sku}</td>
-                      <td>{item.product}</td>
-                      <td>{item.category}</td>
-                      <td>{item.stock}</td>
-                      <td>{item.location}</td>
-                      <td>
-                        <span className={`inventory-status ${item.status}`}>{statusLabels[item.status]}</span>
-                      </td>
-                      <td className="inventory-actions-col">
-                        <div className="inventory-actions">
-                          <button type="button" className="inventory-icon-btn" aria-label={`Eliminar ${item.product}`}>
-                            <img src={deleteIcon} alt="" />
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
+                  {isLoading ? (
+                    <tr><td colSpan="7" className="inventory-table-state">Cargando inventario...</td></tr>
+                  ) : errorState ? (
+                    <tr><td colSpan="7" className="inventory-table-state inventory-table-state-error">{errorState}</td></tr>
+                  ) : filteredRows.length === 0 ? (
+                    <tr><td colSpan="7" className="inventory-table-state">No hay productos para los filtros seleccionados.</td></tr>
+                  ) : (
+                    filteredRows.map((item) => (
+                      <tr key={item.sku}>
+                        <td>{item.sku}</td>
+                        <td>{item.product}</td>
+                        <td>{item.description}</td>
+                        <td>{item.stock}</td>
+                        <td>{item.supplier}</td>
+                        <td>
+                          <span className={`inventory-status ${item.status}`}>{statusLabels[item.status]}</span>
+                        </td>
+                        <td className="inventory-actions-col">
+                          <div className="inventory-actions">
+                            <button type="button" className="inventory-icon-btn" aria-label={`Eliminar ${item.product}`}>
+                              <img src={deleteIcon} alt="" />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -127,35 +290,46 @@ function Inventory() {
             <div className="inventory-side-card">
               <h3>Productos criticos</h3>
               <ul>
-                {criticalProducts.map((item) => (
-                  <li key={item.name}>
-                    <strong>{item.name}</strong>
-                    <span>{item.stock}</span>
-                    <small>{item.movement}</small>
+                {criticalProducts.length ? criticalProducts.map((item) => (
+                  <li key={item.sku}>
+                    <strong>{item.product}</strong>
+                    <span>{item.stock} unidades</span>
+                    <small>{item.supplier}</small>
                   </li>
-                ))}
+                )) : (
+                  <li>
+                    <small>No hay productos criticos actualmente.</small>
+                  </li>
+                )}
               </ul>
             </div>
 
             <div className="inventory-side-card">
               <h3>Movimientos recientes</h3>
               <ul>
-                {recentMovements.map((item) => (
-                  <li key={item.item}>
-                    <strong>{item.item}</strong>
-                    <small>{item.detail}</small>
+                {recentProducts.length ? recentProducts.map((item) => (
+                  <li key={`recent-${item.sku}`}>
+                    <strong>{item.product}</strong>
+                    <small>{item.createdAt ? `Registrado: ${String(item.createdAt).slice(0, 10)}` : 'Sin fecha disponible'}</small>
                   </li>
-                ))}
+                )) : (
+                  <li>
+                    <small>No hay productos recientes para mostrar.</small>
+                  </li>
+                )}
               </ul>
             </div>
 
-            <div className="inventory-side-card inventory-reco">
-              <div className="inventory-reco-head">
-                <img src={lyraIcon} alt="Lyra" />
-                <span>Lyra - Recomendaciones</span>
-              </div>
-              <p>Prioriza reposicion de Kit Aurora y Control Helix para evitar quiebres en las proximas 48 horas.</p>
-              <button type="button">Ver recomendaciones</button>
+            <div className="inventory-side-card">
+              <h3>Resumen operativo</h3>
+              <ul>
+                {inventoryAlerts.map((alert) => (
+                  <li key={alert.title}>
+                    <strong>{alert.title}</strong>
+                    <small>{alert.detail}</small>
+                  </li>
+                ))}
+              </ul>
             </div>
           </aside>
         </section>

@@ -4,32 +4,26 @@ import '../styles/Help.css';
 
 const quickGuides = [
   {
-    icon: '01',
     title: 'Primeros pasos',
     description: 'Inicia en el dashboard, revisa tus modulos activos y valida el negocio seleccionado.',
   },
   {
-    icon: 'INV',
     title: 'Gestionar inventario',
     description: 'Consulta stock disponible, identifica productos criticos y agrega nuevos productos cuando sea necesario.',
   },
   {
-    icon: 'VEN',
     title: 'Registrar ventas',
     description: 'Filtra por periodo, revisa el historial y monitorea ingresos para tomar decisiones comerciales.',
   },
   {
-    icon: 'PRV',
     title: 'Administrar proveedores',
     description: 'Visualiza contactos, seguimiento de compras y disponibilidad de abastecimiento.',
   },
   {
-    icon: 'MET',
     title: 'Revisar metricas del sistema',
     description: 'Apoyate en tarjetas resumen para entender rapidamente ventas, productos y actividad operativa.',
   },
   {
-    icon: 'CFG',
     title: 'Configuracion de cuenta',
     description: 'Actualiza datos de perfil, preferencias de uso y seguridad desde el modulo de configuracion.',
   },
@@ -87,7 +81,6 @@ function Help() {
       <Navbar />
       <section className="help-content">
         <header className="help-header">
-          <span className="help-header-kicker">Manual de usuario</span>
           <h1>Ayuda</h1>
           <p>Aprende a utilizar Kosmos y aprovecha mejor sus herramientas.</p>
         </header>
@@ -101,7 +94,6 @@ function Help() {
             <div className="help-steps-grid">
               {quickGuides.map((step) => (
                 <div key={step.title} className="help-step-card">
-                  <span className="help-step-icon">{step.icon}</span>
                   <strong>{step.title}</strong>
                   <p>{step.description}</p>
                 </div>
