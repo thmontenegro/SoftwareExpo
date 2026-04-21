@@ -53,7 +53,16 @@ function Home() {
           : [];
 
         setBusinesses(activos);
-        setSelectedBusiness(activos[0] || null);
+        const initial = activos[0] || null;
+        setSelectedBusiness(initial);
+        if (initial) {
+          const id = String(initial.business_id || initial.id || initial._id || '');
+          try {
+            localStorage.setItem('activeBusinessId', id);
+            localStorage.setItem('activeBusiness', JSON.stringify(initial));
+            window.dispatchEvent(new CustomEvent('activeBusinessChanged', { detail: id }));
+          } catch (e) {}
+        }
       } catch (err) {
         console.log('[Home] error fetching businesses', err);
       }
@@ -76,6 +85,16 @@ function Home() {
                 String(b.business_id || b.id || b._id || '') === e.target.value
               );
               setSelectedBusiness(biz || null);
+              if (biz) {
+                const id = String(biz.business_id || biz.id || biz._id || '');
+                try {
+                  localStorage.setItem('activeBusinessId', id);
+                  localStorage.setItem('activeBusiness', JSON.stringify(biz));
+                  window.dispatchEvent(new CustomEvent('activeBusinessChanged', { detail: id }));
+                } catch (err) {}
+              } else {
+                try { localStorage.removeItem('activeBusinessId'); localStorage.removeItem('activeBusiness'); } catch (err) {}
+              }
             }}
           >
             {businesses.length === 0 && <option value="">No tienes negocios</option>}

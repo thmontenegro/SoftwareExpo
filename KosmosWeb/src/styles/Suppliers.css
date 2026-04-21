@@ -30,25 +30,6 @@
   gap: 1rem;
 }
 
-.suppliers-topbar-search {
-  flex: 1;
-  max-width: 28rem;
-}
-
-.suppliers-topbar-search input {
-  width: 100%;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.22);
-  color: #eff7ff;
-  border-radius: 0.82rem;
-  padding: 0.72rem 0.84rem;
-  font-family: inherit;
-  box-sizing: border-box;
-}
-
-.suppliers-topbar-search input::placeholder {
-  color: rgba(236, 247, 255, 0.85);
-}
 
 .suppliers-topbar-actions {
   display: flex;
@@ -56,35 +37,6 @@
   gap: 0.72rem;
 }
 
-.suppliers-notification-btn {
-  width: 2.3rem;
-  height: 2.3rem;
-  border-radius: 0.7rem;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.22);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  cursor: pointer;
-}
-
-.suppliers-notification-btn img {
-  width: 1.12rem;
-  height: 1.12rem;
-  object-fit: contain;
-}
-
-.suppliers-notification-dot {
-  width: 0.52rem;
-  height: 0.52rem;
-  border-radius: 50%;
-  background: #ff476d;
-  border: 2px solid #ffffff;
-  position: absolute;
-  top: -0.16rem;
-  right: -0.16rem;
-}
 
 .suppliers-lyra-chip {
   border: 1px solid rgba(255, 255, 255, 0.45);
@@ -129,7 +81,7 @@
 .suppliers-toolbar {
   margin-top: 1.15rem;
   display: grid;
-  grid-template-columns: 1.35fr 0.85fr 0.85fr auto;
+  grid-template-columns: 1.6fr 0.9fr auto;
   gap: 0.74rem;
 }
 
@@ -371,7 +323,7 @@
 
 @media (max-width: 1280px) {
   .suppliers-toolbar {
-    grid-template-columns: 1fr 0.9fr 0.9fr auto;
+    grid-template-columns: 1fr 0.9fr auto;
   }
 
   .suppliers-metrics {

@@ -1,6 +1,8 @@
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyra.png';
 import notificationIcon from '../assets/icons/notificacion.svg';
+import { useEffect, useState } from 'react';
+import { getSuppliersByBusiness } from '../api/users';
 import '../styles/Suppliers.css';
 
 const supplierMetrics = [
@@ -25,19 +27,92 @@ const frequentSuppliers = [
 ];
 
 function Suppliers() {
+  const [businessSuppliers, setBusinessSuppliers] = useState([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [locationFilter, setLocationFilter] = useState('');
+
+  useEffect(() => {
+    let mounted = true;
+
+    async function fetchSuppliersForBusiness(businessIdParam) {
+      const businessId = businessIdParam || (() => {
+        const id = localStorage.getItem('activeBusinessId');
+        if (id) return id;
+        try {
+          const obj = JSON.parse(localStorage.getItem('activeBusiness') || 'null');
+          return obj && (obj.business_id || obj.id || obj._id) ? String(obj.business_id || obj.id || obj._id) : null;
+        } catch (e) { return null; }
+      })();
+
+      if (!businessId) {
+        if (mounted) setBusinessSuppliers([]);
+        return;
+      }
+
+      try {
+        const raw = await getSuppliersByBusiness(businessId);
+        console.debug('[Suppliers] raw suppliers response:', raw);
+
+        // normalize expected shapes to an array of suppliers
+        let suppliersArr = [];
+        if (Array.isArray(raw)) suppliersArr = raw;
+        else if (raw && typeof raw === 'object') {
+          suppliersArr = raw.data || raw.suppliers || raw.items || raw.results || raw.lista || [];
+          if (!Array.isArray(suppliersArr)) {
+            const arr = Object.values(raw).find(v => Array.isArray(v));
+            suppliersArr = arr || [];
+          }
+        }
+
+        const getNested = (obj, paths) => {
+          for (const p of paths) {
+            const parts = p.split('.');
+            let cur = obj;
+            for (const part of parts) {
+              if (cur == null) break;
+              cur = cur[part];
+            }
+            if (cur != null && cur !== '') return cur;
+          }
+          return '';
+        };
+
+        const mapped = suppliersArr.map(s => ({
+          name: getNested(s, ['name', 'nombre', 'company', 'provider_name', 'vendor_name', 'supplier_name']),
+          phone: getNested(s, ['phone', 'telefono', 'phone_number', 'contact.phone', 'contact.phone_number', 'contact_info.phone', 'attributes.phone']),
+          email: getNested(s, ['email', 'mail', 'contact_email', 'contact.email', 'contact_info.email', 'attributes.email']),
+          address: getNested(s, ['address', 'direccion', 'location', 'contact.address', 'contact_info.address', 'attributes.address']),
+        }));
+
+        if (mounted) setBusinessSuppliers(mapped);
+      } catch (err) {
+        console.error('Error fetching suppliers for business', err);
+        if (mounted) setBusinessSuppliers([]);
+      }
+    }
+
+    fetchSuppliersForBusiness();
+
+    function onActiveBusiness(e) {
+      const id = e && e.detail ? e.detail : null;
+      fetchSuppliersForBusiness(id);
+    }
+
+    window.addEventListener('activeBusinessChanged', onActiveBusiness);
+    return () => { mounted = false; window.removeEventListener('activeBusinessChanged', onActiveBusiness); };
+  }, []);
+
+  const computedMetrics = [
+    { label: 'Total de proveedores', value: String(businessSuppliers.length), detail: `${businessSuppliers.length} ligados al negocio` },
+    ...supplierMetrics.slice(1),
+  ];
+
   return (
     <main className="suppliers-page">
       <Navbar />
       <section className="suppliers-content">
         <header className="suppliers-topbar">
-          <div className="suppliers-topbar-search">
-            <input type="search" placeholder="Buscar en proveedores..." />
-          </div>
           <div className="suppliers-topbar-actions">
-            <button type="button" className="suppliers-notification-btn" aria-label="Notificaciones">
-              <img src={notificationIcon} alt="Notificaciones" />
-              <span className="suppliers-notification-dot" />
-            </button>
             <button type="button" className="suppliers-lyra-chip">
               <img src={lyraIcon} alt="Lyra" />
               <span>Lyra</span>
@@ -53,9 +128,14 @@ function Suppliers() {
         </header>
 
         <section className="suppliers-toolbar">
-          <input type="search" placeholder="Buscar proveedor" />
-          <select defaultValue="" aria-label="Filtro por ubicacion">
-            <option value="" disabled hidden>Ubicaciones</option>
+          <input
+            type="search"
+            placeholder="Buscar proveedor"
+            value={searchQuery}
+            onChange={e => setSearchQuery(e.target.value)}
+          />
+          <select value={locationFilter} onChange={e => setLocationFilter(e.target.value)} aria-label="Filtro por ubicacion">
+            <option value="">Todo</option>
             <option value="managua">Managua</option>
             <option value="leon">Leon</option>
             <option value="granada">Granada</option>
@@ -65,18 +145,11 @@ function Suppliers() {
             <option value="matagalpa">Matagalpa</option>
             <option value="jinotepe">Jinotepe</option>
           </select>
-          <select defaultValue="todas" aria-label="Filtro por categoria">
-            <option value="todas">Categoria</option>
-            <option value="tecnologia">Tecnologia</option>
-            <option value="electronica">Electronica</option>
-            <option value="empaques">Empaques</option>
-            <option value="transporte">Transporte</option>
-          </select>
           <button type="button" className="suppliers-primary-btn">Agregar proveedor</button>
         </section>
 
         <section className="suppliers-metrics">
-          {supplierMetrics.map((metric) => (
+          {computedMetrics.map((metric) => (
             <article key={metric.label} className="suppliers-metric-card">
               <span>{metric.label}</span>
               <strong>{metric.value}</strong>
@@ -89,30 +162,53 @@ function Suppliers() {
           <article className="suppliers-panel">
             <div className="suppliers-panel-head">
               <h2>Directorio de proveedores</h2>
-              <span>{suppliers.length} registros</span>
+              <span>{businessSuppliers.length} registros</span>
             </div>
-            <div className="suppliers-table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>Proveedor</th>
-                    <th>Telefono</th>
-                    <th>Correo</th>
-                    <th>Direccion</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {suppliers.map((supplier) => (
-                    <tr key={supplier.name}>
-                      <td>{supplier.name}</td>
-                      <td>{supplier.phone}</td>
-                      <td>{supplier.email}</td>
-                      <td>{supplier.address}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            {/* aplicar filtros de búsqueda y localidad */}
+            {(() => {
+              const q = (searchQuery || '').trim().toLowerCase();
+              const loc = (locationFilter || '').trim().toLowerCase();
+              const filtered = businessSuppliers.filter(s => {
+                const name = (s.name || '').toLowerCase();
+                const phone = (s.phone || '').toLowerCase();
+                const email = (s.email || '').toLowerCase();
+                const address = (s.address || '').toLowerCase();
+                if (loc) {
+                  if (!address.includes(loc)) return false;
+                }
+                if (!q) return true;
+                return name.includes(q) || phone.includes(q) || email.includes(q) || address.includes(q);
+              });
+              // render table using filtered
+              return (
+                <div className="suppliers-table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Proveedor</th>
+                        <th>Telefono</th>
+                        <th>Correo</th>
+                        <th>Direccion</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {filtered.length === 0 ? (
+                        <tr><td colSpan="4">No hay proveedores para el negocio seleccionado.</td></tr>
+                      ) : (
+                        filtered.map((supplier, idx) => (
+                          <tr key={`${supplier.email || supplier.name}-${idx}`}>
+                            <td>{supplier.name}</td>
+                            <td>{supplier.phone}</td>
+                            <td>{supplier.email}</td>
+                            <td>{supplier.address}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              );
+            })()}
           </article>
 
           <aside className="suppliers-sidepanel">
