@@ -33,8 +33,50 @@ export const getSales = async (params = {}) => {
   }
 };
 
+// crear venta
+export const createSale = async (payload = {}, options = {}) => {
+  const tokenKeys = ['token', 'authToken', 'accessToken'];
+  let token = null;
+  for (const k of tokenKeys) {
+    const t = localStorage.getItem(k);
+    if (t) { token = t; break; }
+  }
+
+  const activeBusinessId = options.business_id || localStorage.getItem('activeBusinessId') || (() => {
+    try { const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null'); return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : null; } catch(e){ return null; }
+  })();
+
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (activeBusinessId) headers['X-Business-ID'] = activeBusinessId;
+
+  const res = await API.post('/sales/', payload, { headers });
+  return res.data?.data || res.data || res;
+};
+
+// obtener detalle de una venta (incluye items)
+export const getSaleById = async (saleId, params = {}) => {
+  const tokenKeys = ['token', 'authToken', 'accessToken'];
+  let token = null;
+  for (const k of tokenKeys) {
+    const t = localStorage.getItem(k);
+    if (t) { token = t; break; }
+  }
+  const activeBusinessId = localStorage.getItem('activeBusinessId') || (() => {
+    try { const b = JSON.parse(localStorage.getItem('activeBusiness') || 'null'); return b && (b.business_id || b.id || b._id) ? String(b.business_id || b.id || b._id) : null; } catch(e){ return null; }
+  })();
+
+  const headers = {};
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (activeBusinessId) headers['X-Business-ID'] = activeBusinessId;
+
+  const res = await API.get(`/sales/${saleId}`, { params, headers });
+  return res.data?.data || res.data || res;
+};
+
 export default {
   getSales,
+  createSale,
 };
 
 // obtener resumen/metricas de ventas para el dashboard
