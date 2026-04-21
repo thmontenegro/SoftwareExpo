@@ -4,7 +4,11 @@
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
-  margin-top: 0.7rem;
+  margin-top: 0.2rem; /* Move up business list */
+  max-height: 140px; /* Solo 2 negocios visibles (2 x 60-70px aprox) */
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #b3b3b3 #f6f8ff;
 }
 .profile-business-row {
   display: flex;
@@ -21,7 +25,8 @@
 }
 .profile-business-name {
   font-size: 1.08rem;
-  font-weight: 600;
+  font-weight: 300; /* light */
+  font-family: 'Space Grotesk', sans-serif;
   color: #000c78;
   flex: 1;
   text-align: left;
@@ -91,7 +96,7 @@
   display: flex;
   align-items: center;
   gap: 0.18rem;
-  margin-bottom: 1.1rem;
+  margin-bottom: 0.5rem; /* Move up subtitle row */
   justify-content: flex-start;
 }
 .profile-add-business-btn {
@@ -207,6 +212,7 @@
   width: 38px;
   height: 38px;
   transition: filter 0.18s;
+  transform: translateY(-20px);
 }
 .profile-logout-btn:hover .profile-logout-icon,
 .profile-logout-btn:focus .profile-logout-icon {
@@ -266,6 +272,7 @@
 }
 .profile-business-block {
   width: 100%;
+  margin-top: 0.1rem; /* Move up business block */
 }
 .profile-business-select {
   min-height: 80px;
@@ -294,13 +301,16 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  height: 600px; /* Fijo: ajusta según tu diseño */
+  max-height: 600px; /* Fijo: igual que height para evitar crecer */
+  overflow: hidden;
 }
 .profile-title {
   font-family: 'Space Grotesk', sans-serif;
   font-size: 1.7rem;
   font-weight: 700;
   color: #000c78;
-  margin-bottom: 1.5rem;
+  margin-bottom: 0.7rem; /* Reduce space below title */
   text-align: center;
 }
 .profile-form {
@@ -308,7 +318,7 @@
   display: flex;
   flex-direction: column;
   gap: 1.1rem;
-  margin-bottom: 0.5rem;
+  margin-bottom: 0.2rem; /* Reduce space below form */
 }
 .profile-subtitle {
   font-family: 'Space Grotesk', sans-serif;
@@ -326,6 +336,8 @@
   font-size: 1rem;
   color: #000376;
   font-weight: 600;
+  margin-bottom: -0.5rem; /* Move up 'Mis Negocios' label more */
+  margin-top: -0.5rem;
 }
 .profile-input {
   padding: 0.7rem 1rem;
@@ -336,7 +348,7 @@
   background: #fff;
 }
 .profile-btn {
-  margin-top: 1.2rem;
+  margin-top: 0.5rem; /* Move button up */
   padding: 0.7rem 2.2rem;
   border-radius: 1.2rem;
   border: none;

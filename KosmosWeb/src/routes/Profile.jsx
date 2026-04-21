@@ -1,3 +1,22 @@
+// Utilidad para filtrar negocios activos
+function filtrarActivos(arr) {
+	return Array.isArray(arr)
+		? arr.filter(b => {
+				if (b.status) {
+					return (
+						b.status.toLowerCase() === 'activo' ||
+						b.status.toUpperCase() === 'ACTIVE'
+					);
+				}
+				if (b.estado) {
+					return b.estado.toLowerCase() === 'activo';
+				}
+				if (typeof b.active === 'boolean') return b.active;
+				if (typeof b.activo === 'boolean') return b.activo;
+				return true;
+			})
+		: [];
+}
 import Navbar from '../components/Navbar';
 import { useState, useEffect } from 'react';
 import '../styles/Profile.css';
@@ -33,52 +52,41 @@ function Profile() {
 	const [editBusinessName, setEditBusinessName] = useState('');
 	const [editBusinessError, setEditBusinessError] = useState('');
 	const [showDeleteBusinessId, setShowDeleteBusinessId] = useState(null);
-
-	useEffect(() => {
-		const token = localStorage.getItem('token');
-		console.log('[DEBUG] JWT token:', token);
-		if (!token) {
-			navigate('/login');
-			return;
-		}
-		async function fetchUser() {
-			setLoading(true);
-			try {
-				const response = await getProfile();
-				let user = response;
-				if ('success' in response || 'message' in response) {
-					user = Object.values(response).find(
-						v => v && typeof v === 'object' && 'email' in v && 'name' in v
-					) || response;
+		useEffect(() => {
+			const fetchUser = async () => {
+				try {
+					const response = await getProfile();
+					let user = response;
+					if ('success' in response || 'message' in response) {
+						user = Object.values(response).find(
+							v => v && typeof v === 'object' && 'email' in v && 'name' in v
+						) || response;
+					}
+					const userForm = {
+						name: user.name || '',
+						last_name: user.last_name || '',
+						email: user.email || '',
+					};
+					setForm(userForm);
+					setOriginalForm(userForm);
+					setError('');
+				} catch (err) {
+					setError('No se pudo cargar la información del usuario.');
 				}
-				const userForm = {
-					name: user.name || '',
-					last_name: user.last_name || '',
-					email: user.email || '',
-				};
-				setForm(userForm);
-				setOriginalForm(userForm);
-				setError('');
-			} catch (err) {
-				setError('No se pudo cargar la información del usuario.');
-			}
-			try {
-				const myBiz = await getMyBusinesses();
-				console.log('[DEBUG] Negocios recibidos:', myBiz);
-				// Filtrar solo negocios activos
-				const activos = Array.isArray(myBiz)
-				  ? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
-				  : [];
-				setBusinesses(activos);
-			} catch (err) {
-				console.log('[DEBUG] Error al obtener negocios:', err);
-				setBusinesses([]);
-			}
-			setLoading(false);
-		}
-		fetchUser();
-		// eslint-disable-next-line
-	}, [navigate]);
+				try {
+					const myBiz = await getMyBusinesses();
+					console.log('[DEBUG] Negocios recibidos:', myBiz);
+					// Filtrar solo negocios activos
+					setBusinesses(filtrarActivos(myBiz));
+				} catch (err) {
+					console.log('[DEBUG] Error al obtener negocios:', err);
+					setBusinesses([]);
+				}
+				setLoading(false);
+			};
+			fetchUser();
+			// eslint-disable-next-line
+		}, [navigate]);
 
 	const handleChange = (e) => {
 		setForm({ ...form, [e.target.name]: e.target.value });
@@ -117,10 +125,7 @@ function Profile() {
 			<section className="profile-main-section">
 				<div className="profile-container">
 					  <div className="profile-title">Mi Perfil</div>
-						{loading ? (
-							<div className="profile-loading">Cargando...</div>
-						) : (
-							<form className="profile-form" onSubmit={handleSubmit} autoComplete="on">
+						<form className="profile-form" onSubmit={handleSubmit} autoComplete="on">
 								<div className="profile-row-labels">
 									<label className="profile-label" htmlFor="profile-name">Nombre</label>
 									<label className="profile-label" htmlFor="profile-lastname">Apellido</label>
@@ -161,7 +166,6 @@ function Profile() {
 								{success && <div className="profile-success">{success}</div>}
 								{error && <div className="profile-error">{error}</div>}
 							</form>
-						)}
 						<hr className="profile-divider" />
 						<div className="profile-subtitle-row">
 							<div className="profile-subtitle">Negocios</div>
@@ -176,13 +180,13 @@ function Profile() {
 						</div>
 						<div className="profile-business-block">
 							<label className="profile-label">Mis Negocios</label>
-							{businesses.length > 0 ? (
+							{loading ? (
+								<div className="profile-loading">Cargando...</div>
+							) : businesses.length > 0 ? (
 								<div className="profile-business-list">
 									{businesses.map((b, idx) => {
-										// Usar los campos reales del backend
 										const businessId = b.business_id || b.id || b._id || idx;
 										const businessName = b.business_name || b.name || b.nombre || '-';
-										// Si tienes RUC, puedes agregarlo aquí: const businessRuc = b.ruc || b.numero_ruc || b.ruc_number || '-';
 										return (
 											<div className="profile-business-row" key={businessId}>
 												<span className="profile-business-name">{businessName}</span>
@@ -233,7 +237,20 @@ function Profile() {
 																								try {
 																										const myBiz = await getMyBusinesses();
 																										const activos = Array.isArray(myBiz)
-																											? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
+																											? myBiz.filter(b => {
+																													if (b.status) {
+																														return (
+																															b.status.toLowerCase() === 'activo' ||
+																															b.status.toUpperCase() === 'ACTIVE'
+																														);
+																													}
+																													if (b.estado) {
+																														return b.estado.toLowerCase() === 'activo';
+																													}
+																													if (typeof b.active === 'boolean') return b.active;
+																													if (typeof b.activo === 'boolean') return b.activo;
+																													return true;
+																												})
 																											: [];
 																										setBusinesses(activos);
 																								} catch {}
@@ -282,7 +299,20 @@ function Profile() {
 																								try {
 																										const myBiz = await getMyBusinesses();
 																										const activos = Array.isArray(myBiz)
-																											? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
+																											? myBiz.filter(b => {
+																													if (b.status) {
+																														return (
+																															b.status.toLowerCase() === 'activo' ||
+																															b.status.toUpperCase() === 'ACTIVE'
+																														);
+																													}
+																													if (b.estado) {
+																														return b.estado.toLowerCase() === 'activo';
+																													}
+																													if (typeof b.active === 'boolean') return b.active;
+																													if (typeof b.activo === 'boolean') return b.activo;
+																													return true;
+																												})
 																											: [];
 																										setBusinesses(activos);
 																								} catch {}
@@ -321,17 +351,16 @@ function Profile() {
 												return;
 											}
 											try {
-												await createBusiness({ ruc, business_name });
+												const response = await createBusiness({ ruc, business_name });
+												// Axios response: negocio creado puede estar en response.data o response.data.data
+												const newBiz = response?.data?.data || response?.data || response;
 												setAddBusinessSuccess('Negocio registrado correctamente.');
 												setAddBusinessForm({ ruc: '', businessName: '' });
-												// Recargar negocios desde /businesses/my
-																																				try {
-																																						const myBiz = await getMyBusinesses();
-																																						const activos = Array.isArray(myBiz)
-																																							? myBiz.filter(b => (b.status || b.estado || b.active || b.activo) === 'activo' || (b.status === undefined && b.active !== false && b.inactive !== true))
-																																							: [];
-																																						setBusinesses(activos);
-																																				} catch {}
+												setBusinesses(prev => [
+													...prev,
+													newBiz && typeof newBiz === 'object' ? newBiz : { ruc, business_name, status: 'activo' }
+												]);
+												setShowAddBusiness(false);
 											} catch (err) {
 												setAddBusinessError(err?.response?.data?.message || 'Error al registrar negocio.');
 											}
