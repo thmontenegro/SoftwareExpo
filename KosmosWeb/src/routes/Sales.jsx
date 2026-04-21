@@ -1,17 +1,10 @@
 import Navbar from '../components/Navbar';
 import { useState, useMemo, useEffect } from 'react';
-import { getSales, getSalesSummary } from '../api/sales';
-import { getMyBusinesses } from '../api/users';
+import { getSales, getSalesSummary, getSaleById } from '../api/sales';
+import { getMyBusinesses, getProductsByBusiness } from '../api/users';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
 import '../styles/Sales.css';
-
-// --- Static/demo data (used in side panel)
-const topProducts = [
-  { product: 'Sensor XR-12', units: '48 unidades hoy' },
-  { product: 'Cable Flux', units: '44 unidades hoy' },
-  { product: 'Control Helix', units: '31 unidades hoy' },
-];
 
 // --- Helper utilities
 const formatCurrency = (value) => {
@@ -86,7 +79,12 @@ const mapSale = (s) => {
     else if (isoDate) dateDisplay = new Date(isoDate + 'T00:00:00').toLocaleDateString('es-ES', { day: '2-digit', month: 'short', year: 'numeric' });
   } catch (e) { dateDisplay = '' }
   const status = s.status || s.state || s.payment_status || '';
-  const employee = (s.employee && (s.employee.name || s.employee.full_name)) || s.user_name || s.seller || (s.user && (s.user.name || s.user.email)) || '';
+  const employee = (s.employee && (s.employee.name || s.employee.full_name || s.employee.employee_name))
+    || s.employee_name
+    || s.user_name
+    || s.seller
+    || (s.user && (s.user.name || s.user.full_name || s.user.email))
+    || '';
   const quantity = Number(s.quantity || s.quantity_sold || s.units || 0) || (Array.isArray(s.items) ? s.items.reduce((a,i)=>a + (Number(i.quantity||i.qty||0) || 0), 0) : 0);
   return { id, total: totalStr, date: dateDisplay, isoDate, status, employee, quantity };
 };
@@ -104,6 +102,7 @@ function Sales() {
   const [missingBusiness, setMissingBusiness] = useState(false);
   const [summaryState, setSummaryState] = useState(null);
   const [errorState, setErrorState] = useState(null);
+  const [topProductsState, setTopProductsState] = useState([]);
   // filteredRows reflects server-provided sales (we request by date range)
   const filteredRows = useMemo(() => {
     if (!searchEmployee || !searchEmployee.trim()) return salesRowsState;
@@ -172,6 +171,56 @@ function Sales() {
         console.debug('[Sales] mapped sales count:', mapped.length, mapped.slice(0,3));
         setSalesRowsState(mapped);
 
+        // Build real top products by quantity sold (descending)
+        try {
+          const productsRaw = await getProductsByBusiness(activeBusinessId);
+          const productsArray = Array.isArray(productsRaw) ? productsRaw : [];
+          const productNameById = productsArray.reduce((acc, p) => {
+            const pid = p.product_id || p.id || p._id;
+            if (pid) acc[String(pid)] = p.name || p.product_name || `Producto ${pid}`;
+            return acc;
+          }, {});
+
+          const saleDetailsResults = await Promise.allSettled(
+            (arr || []).map((sale) => {
+              const sid = sale.sale_id || sale.id || sale._id || sale.saleId;
+              if (!sid) return Promise.resolve(null);
+              return getSaleById(sid);
+            })
+          );
+
+          const qtyByProduct = {};
+          saleDetailsResults.forEach((result) => {
+            if (result.status !== 'fulfilled' || !result.value) return;
+            const saleDetail = result.value;
+            const items = Array.isArray(saleDetail.items) ? saleDetail.items : [];
+            items.forEach((item) => {
+              const productId = item.product_id || item.id || item._id;
+              const qty = Number(item.quantity || item.qty || 0);
+              if (!productId || !qty) return;
+              const key = String(productId);
+              qtyByProduct[key] = (qtyByProduct[key] || 0) + qty;
+            });
+          });
+
+          const top = Object.entries(qtyByProduct)
+            .map(([productId, quantity]) => ({
+              product: productNameById[productId] || `Producto ${productId}`,
+              quantity,
+            }))
+            .sort((a, b) => b.quantity - a.quantity)
+            .slice(0, 5)
+            .map((item) => ({
+              product: item.product,
+              units: `${item.quantity} unidades vendidas`,
+            }));
+
+          setTopProductsState(top);
+        } catch (topErr) {
+          console.debug('[Sales] top products computation failed', topErr);
+          setTopProductsState([]);
+        }
+
         // fetch aggregated summary for metrics (if available)
         try {
           const summary = await getSalesSummary({ start_date: params.start_date, end_date: params.end_date });
@@ -192,6 +241,7 @@ function Sales() {
         const detail = err && err.response && (err.response.data?.message || err.response.data) || err.message;
         setErrorState(status ? `Error al obtener ventas (${status}): ${detail}` : `Error al obtener ventas: ${err.message || err}`);
         setSalesRowsState([]);
+        setTopProductsState([]);
       }
     };
 
@@ -328,12 +378,18 @@ function Sales() {
             <div className="sales-side-card">
               <h3>Productos mas vendidos</h3>
               <ul>
-                {topProducts.map((item) => (
+                {topProductsState.map((item) => (
                   <li key={item.product}>
                     <strong>{item.product}</strong>
                     <small>{item.units}</small>
                   </li>
                 ))}
+                {topProductsState.length === 0 && (
+                  <li>
+                    <strong>Sin datos de ventas</strong>
+                    <small>No hay suficientes ventas para calcular productos destacados.</small>
+                  </li>
+                )}
               </ul>
             </div>
 
