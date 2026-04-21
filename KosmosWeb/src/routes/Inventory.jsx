@@ -1,6 +1,6 @@
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyraIcon.png';
-import notificationIcon from '../assets/icons/notificacion.svg';
+import addIcon from '../assets/icons/add.svg';
 import deleteIcon from '../assets/icons/delete.svg';
 import '../styles/Inventory.css';
 
@@ -43,14 +43,7 @@ function Inventory() {
       <Navbar />
       <section className="inventory-content">
         <header className="inventory-topbar">
-          <div className="inventory-topbar-search">
-            <input type="search" placeholder="Buscar en inventario..." />
-          </div>
           <div className="inventory-topbar-actions">
-            <button type="button" className="inventory-notification-btn" aria-label="Notificaciones">
-              <img src={notificationIcon} alt="Notificaciones" />
-              <span className="inventory-notification-dot" />
-            </button>
             <button type="button" className="inventory-lyra-chip">
               <img src={lyraIcon} alt="Lyra" />
               <span>Lyra</span>
@@ -65,23 +58,20 @@ function Inventory() {
 
         <section className="inventory-toolbar">
           <input type="search" placeholder="Buscar producto o SKU" />
-          <select defaultValue="todos" aria-label="Filtro por almacen">
-            <option value="todos">Almacen</option>
-            <option value="a1">Bodega A1</option>
-            <option value="b3">Bodega B3</option>
-            <option value="d1">Bodega D1</option>
+          <select defaultValue="todos" aria-label="Filtro principal">
+            <option value="todos">Todo</option>
+            <option value="bodega-a1">Bodega A1</option>
+            <option value="bodega-b3">Bodega B3</option>
+            <option value="bodega-d1">Bodega D1</option>
           </select>
-          <select defaultValue="todas" aria-label="Filtro por categoria">
-            <option value="todas">Categoria</option>
-            <option value="electronica">Electronica</option>
-            <option value="repuestos">Repuestos</option>
-            <option value="accesorios">Accesorios</option>
-          </select>
-          <button type="button" className="inventory-primary-btn">Agregar producto</button>
+          <button type="button" className="inventory-primary-btn">
+            <img src={addIcon} alt="add" className="inventory-add-icon" />
+            <span>Agregar Producto</span>
+          </button>
         </section>
 
         <section className="inventory-metrics">
-          {inventoryMetrics.map((metric) => (
+          {inventoryMetrics.slice(0, 2).map((metric) => (
             <article key={metric.label} className="inventory-metric-card">
               <span>{metric.label}</span>
               <strong>{metric.value}</strong>
@@ -94,7 +84,6 @@ function Inventory() {
           <article className="inventory-panel">
             <div className="inventory-panel-head">
               <h2>Inventario general</h2>
-              <span>{inventoryRows.length} registros</span>
             </div>
             <div className="inventory-table-wrap">
               <table>
