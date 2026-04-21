@@ -106,7 +106,7 @@ function Inventory() {
                     <th>Stock</th>
                     <th>Ubicacion</th>
                     <th>Estado</th>
-                    <th>Acciones</th>
+                    <th className="inventory-actions-col" aria-label="Eliminar" />
                   </tr>
                 </thead>
                 <tbody>
@@ -120,9 +120,8 @@ function Inventory() {
                       <td>
                         <span className={`inventory-status ${item.status}`}>{statusLabels[item.status]}</span>
                       </td>
-                      <td>
+                      <td className="inventory-actions-col">
                         <div className="inventory-actions">
-                          <button type="button" className="inventory-action-btn">Ver detalle</button>
                           <button type="button" className="inventory-icon-btn" aria-label={`Eliminar ${item.product}`}>
                             <img src={deleteIcon} alt="" />
                           </button>

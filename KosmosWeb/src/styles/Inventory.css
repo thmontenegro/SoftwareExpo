@@ -295,9 +295,11 @@
 }
 
 .inventory-actions {
-  display: inline-flex;
+  display: flex;
   align-items: center;
+  justify-content: center;
   gap: 0.4rem;
+  width: 100%;
 }
 
 .inventory-icon-btn {
@@ -316,6 +318,11 @@
   width: 0.95rem;
   height: 0.95rem;
   object-fit: contain;
+}
+
+.inventory-actions-col {
+  width: 4.2rem;
+  text-align: center;
 }
 
 .inventory-sidepanel {
