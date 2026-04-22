@@ -151,7 +151,7 @@ function Home() {
         window.dispatchEvent(new CustomEvent('activeBusinessChanged', { detail: getBusinessId(chosen) }));
       }
     } catch (err) {
-      setErrorState('No se pudo cargar la informacion inicial del dashboard.');
+      setErrorState('');
     } finally {
       setIsLoading(false);
     }
@@ -341,12 +341,6 @@ function Home() {
         detail: 'Requieren reposicion',
         variation: null,
       },
-      {
-        label: 'Agotados',
-        value: String(inventorySnapshot.out.length),
-        detail: 'Sin existencias',
-        variation: null,
-      },
     ];
   }, [salesSummary, previousSalesSummary, salesRows, inventorySnapshot, periodLabel]);
 
@@ -354,7 +348,7 @@ function Home() {
     const recommendations = [];
 
     if (inventorySnapshot.low.length + inventorySnapshot.out.length > 0) {
-      recommendations.push(`Hay ${inventorySnapshot.low.length} productos con stock bajo y ${inventorySnapshot.out.length} agotados. Prioriza compras de reposicion.`);
+      recommendations.push(`Hay ${inventorySnapshot.low.length + inventorySnapshot.out.length} productos criticos. Prioriza compras de reposicion.`);
     }
 
     if (salesRows.length > 0) {
@@ -379,6 +373,13 @@ function Home() {
     <main className="home-page">
       <Navbar />
       <section className="home-content">
+        <header className="home-topbar">
+          <button type="button" className="home-lyra-chip">
+            <img src={lyraIcon} alt="Lyra" />
+            <span>Lyra</span>
+          </button>
+        </header>
+
         <header className="home-header">
           <div className="home-header-copy">
             <h1>Hola, {userName || 'usuario'}</h1>
@@ -502,23 +503,21 @@ function Home() {
                   <thead>
                     <tr>
                       <th>Venta</th>
-                      <th>Total</th>
+                      <th>Precio</th>
                       <th>Fecha</th>
-                      <th>Empleado</th>
                     </tr>
                   </thead>
                   <tbody>
                     {isLoading ? (
-                      <tr><td colSpan="4" className="home-table-state">Cargando ventas...</td></tr>
+                      <tr><td colSpan="3" className="home-table-state">Cargando ventas...</td></tr>
                     ) : recentSales.length === 0 ? (
-                      <tr><td colSpan="4" className="home-table-state">No hay ventas recientes para este negocio.</td></tr>
+                      <tr><td colSpan="3" className="home-table-state">No hay ventas recientes para este negocio.</td></tr>
                     ) : (
                       recentSales.map((sale) => (
                         <tr key={sale.id}>
                           <td>{sale.id}</td>
                           <td>{formatCurrency(sale.total)}</td>
                           <td>{sale.date || 'N/D'}</td>
-                          <td>{sale.employee}</td>
                         </tr>
                       ))
                     )}
@@ -539,6 +538,7 @@ function Home() {
                   <li key={`lyra-${idx}`}>{recommendation}</li>
                 ))}
               </ul>
+              <button type="button" className="home-lyra-btn">Ver recomendaciones</button>
             </article>
 
             <article className="home-card home-suppliers-card">
