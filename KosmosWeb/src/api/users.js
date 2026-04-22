@@ -62,6 +62,19 @@ export const createSupplier = async (payload = {}) => {
   return res.data?.data || res.data || res;
 };
 
+// obtener empleados por negocio
+export const getEmployeesByBusiness = async (businessId) => {
+  const res = await API.get(`/businesses/${businessId}/employees`);
+  return res.data?.data || res.data?.employees || res.data || res;
+};
+
+// crear empleado en el negocio activo (usa X-Business-ID desde interceptor)
+export const createEmployee = async (payload = {}, businessId = null) => {
+  const config = businessId ? { headers: { 'X-Business-ID': String(businessId) } } : undefined;
+  const res = await API.post('/employees/', payload, config);
+  return res.data?.data || res.data || res;
+};
+
 // obtener usuarios
 export const getUsers = async () => {
   const res = await API.get("/users");
