@@ -276,14 +276,12 @@ function Sales() {
     const ventas = rowsByDateRange.length;
     const ingresosRaw = rowsByDateRange.reduce((acc, r) => acc + (parseCurrencyToNumber(r.total || 0) || 0), 0);
     const ingresos = formatCurrency(ingresosRaw);
-    const productos = rowsByDateRange.reduce((acc, r) => acc + (Number(r.quantity) || 0), 0);
     const canceladas = rowsByDateRange.filter((r) => String(r.status || '').toLowerCase().includes('cancel')).length;
 
     return [
       { label: 'Ventas', value: String(ventas), detail: 'En el periodo seleccionado' },
       { label: 'Ingresos Generados', value: ingresos, detail: 'Total para el periodo' },
       { label: 'Canceladas', value: String(canceladas), detail: 'Ventas canceladas en periodo' },
-      { label: 'Productos Vendidos', value: String(productos), detail: 'Unidades vendidas en periodo' },
     ];
   }, [rowsByDateRange]);
 
