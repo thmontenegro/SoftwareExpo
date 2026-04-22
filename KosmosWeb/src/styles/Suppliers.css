@@ -184,10 +184,11 @@
 .suppliers-metrics {
   margin: 0 0 0.35rem 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(14rem, 1fr));
   gap: 0.64rem;
   grid-column: 1 / 2;
   grid-row: 2 / 3;
+  align-items: stretch;
 }
 
 .suppliers-metric-card {
@@ -195,9 +196,10 @@
   border: 1px solid var(--suppliers-border);
   border-radius: 0.86rem;
   padding: 0.74rem 0.82rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.14rem;
+  display: grid;
+  grid-template-rows: auto auto 1fr;
+  gap: 0.12rem;
+  min-height: 6.2rem;
 }
 
 .suppliers-metric-card span {
