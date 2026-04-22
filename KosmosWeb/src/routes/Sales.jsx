@@ -507,8 +507,7 @@ function Sales() {
                 <img src={lyraIcon} alt="Lyra" />
                 <span>Lyra - Recomendaciones</span>
               </div>
-              <p>Refuerza promociones en Sensor XR-12 y Cable Flux para aumentar margen durante el cierre semanal.</p>
-              <button type="button">Consultar a Lyra</button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event('openLyra'))}>Consultar a Lyra</button>
             </div>
           </aside>
         </section>

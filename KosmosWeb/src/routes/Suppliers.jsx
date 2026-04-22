@@ -324,7 +324,6 @@ function Suppliers() {
                 <img src={lyraIcon} alt="Lyra" />
                 <span>Lyra - Recomendaciones</span>
               </div>
-              <p>Consolida compras con Nova y Verde Supply para reducir costos logisticos y mejorar tiempos de entrega.</p>
               <button type="button" onClick={() => window.dispatchEvent(new Event('openLyra'))}>Consultar a Lyra</button>
             </div>
           </aside>
