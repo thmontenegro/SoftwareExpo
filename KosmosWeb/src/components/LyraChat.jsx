@@ -17,12 +17,8 @@ function LyraChat({ open, onClose }) {
 
     const userMsg = message.trim();
 
-    // ✅ 1. Show user message immediately
     setMessages((prev) => [...prev, { role: "user", text: userMsg }]);
-
-    // ✅ 2. Clear input immediately
     setMessage("");
-
     setLoading(true);
 
     try {
@@ -43,21 +39,22 @@ function LyraChat({ open, onClose }) {
       const response = data.response || {};
       const summary = response.summary || "Sin resumen disponible.";
       const recommendations = Array.isArray(response.recommendations)
-        ? response.recommendations
+        ? response.recommendations.filter(Boolean)
         : [];
       const insights = Array.isArray(response.insights)
-        ? response.insights
+        ? response.insights.filter(Boolean)
         : [];
 
-      const aiResponse = `${summary}
+      let aiResponse = summary;
 
-Recomendaciones:
-${recommendations.length ? `- ${recommendations.join("\n- ")}` : "N/A"}
+      if (recommendations.length > 0) {
+        aiResponse += `\n\nRecomendaciones:\n- ${recommendations.join("\n- ")}`;
+      }
 
-Insights:
-${insights.length ? `- ${insights.join("\n- ")}` : "N/A"}`;
+      if (insights.length > 0) {
+        aiResponse += `\n\nInsights:\n- ${insights.join("\n- ")}`;
+      }
 
-      // ✅ 3. Add AI response
       setMessages((prev) => [...prev, { role: "bot", text: aiResponse }]);
     } catch (error) {
       console.error("Error:", error);
