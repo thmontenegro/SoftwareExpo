@@ -1,6 +1,6 @@
 import Navbar from '../components/Navbar';
 import { useState, useMemo, useEffect, useCallback } from 'react';
-import { createSale, getSaleById, getSales, getSalesSummary } from '../api/sales';
+import { createSale, getSaleById, getSales } from '../api/sales';
 import { getMyBusinesses, getProductsByBusiness } from '../api/users';
 import lyraIcon from '../assets/icons/lyraIcon.svg';
 import addIcon from '../assets/icons/add.svg';
@@ -33,17 +33,25 @@ const parseCurrencyToNumber = (input) => {
   return isFinite(n) ? n : 0;
 };
 
+const toLocalISO = (date) => {
+  const d = date instanceof Date ? date : new Date(date);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
+
 const getRange = (period, selectedDate, todayIso) => {
   const now = new Date();
   const start = new Date();
   if (period === 'hoy') return { start_date: todayIso, end_date: todayIso };
-  if (period === 'ayer') { const y = new Date(); y.setDate(now.getDate() - 1); const iso = y.toISOString().slice(0, 10); return { start_date: iso, end_date: iso }; }
-  if (period === 'semana') { start.setDate(now.getDate() - 7); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
-  if (period === 'mes') { start.setDate(now.getDate() - 30); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
-  if (period === '3meses') { start.setDate(now.getDate() - 90); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
-  if (period === '6meses') { start.setDate(now.getDate() - 180); return { start_date: start.toISOString().slice(0, 10), end_date: todayIso }; }
+  if (period === 'ayer') { const y = new Date(); y.setDate(now.getDate() - 1); const iso = toLocalISO(y); return { start_date: iso, end_date: iso }; }
+  if (period === 'semana') { start.setDate(now.getDate() - 7); return { start_date: toLocalISO(start), end_date: todayIso }; }
+  if (period === 'mes') { start.setDate(now.getDate() - 30); return { start_date: toLocalISO(start), end_date: todayIso }; }
+  if (period === '3meses') { start.setDate(now.getDate() - 90); return { start_date: toLocalISO(start), end_date: todayIso }; }
+  if (period === '6meses') { start.setDate(now.getDate() - 180); return { start_date: toLocalISO(start), end_date: todayIso }; }
   start.setDate(now.getDate() - 7);
-  return { start_date: start.toISOString().slice(0, 10), end_date: todayIso };
+  return { start_date: toLocalISO(start), end_date: todayIso };
 };
 
 const findFirstArray = (obj) => {
@@ -91,11 +99,10 @@ const mapSale = (s) => {
 function Sales() {
   const [period, setPeriod] = useState('semana');
   const [selectedDate, setSelectedDate] = useState('');
-  const todayIso = new Date().toISOString().slice(0, 10);
+  const todayIso = toLocalISO(new Date());
 
   const [searchEmployee, setSearchEmployee] = useState('');
   const [salesRowsState, setSalesRowsState] = useState([]);
-  const [summaryState, setSummaryState] = useState(null);
   const [topProductsState, setTopProductsState] = useState([]);
   const [productsOptions, setProductsOptions] = useState([]);
   const [activeBusinessId, setActiveBusinessId] = useState('');
@@ -108,6 +115,7 @@ function Sales() {
   const [isSubmittingSale, setIsSubmittingSale] = useState(false);
   const [saleSubmitError, setSaleSubmitError] = useState('');
   const [saleSubmitSuccess, setSaleSubmitSuccess] = useState('');
+  const [activeRange, setActiveRange] = useState(() => getRange('semana', '', toLocalISO(new Date())));
 
   const filteredRows = useMemo(() => {
     if (!searchEmployee || !searchEmployee.trim()) return salesRowsState;
@@ -149,6 +157,7 @@ function Sales() {
       const range = period === 'fecha' && selectedDate
         ? { start_date: selectedDate, end_date: selectedDate }
         : getRange(period, selectedDate, todayIso);
+      setActiveRange(range);
 
       const businessId = await resolveBusinessId();
       setActiveBusinessId(businessId);
@@ -157,7 +166,6 @@ function Sales() {
         setSalesRowsState([]);
         setTopProductsState([]);
         setProductsOptions([]);
-        setSummaryState(null);
         setErrorState('No hay negocio activo seleccionado.');
         setIsLoadingSales(false);
         return;
@@ -193,17 +201,6 @@ function Sales() {
       })).filter((p) => p.product_id);
 
       setProductsOptions(normalizedProducts);
-
-      try {
-        const summary = await getSalesSummary({ start_date: params.start_date, end_date: params.end_date });
-        if (summary && summary.total_revenue !== undefined) {
-          setSummaryState(summary);
-        } else {
-          setSummaryState(null);
-        }
-      } catch (e) {
-        setSummaryState(null);
-      }
 
       try {
         const productNameById = normalizedProducts.reduce((acc, p) => {
@@ -255,36 +252,40 @@ function Sales() {
       setErrorState(status ? `Error al obtener ventas (${status}): ${detail}` : `Error al obtener ventas: ${err.message || err}`);
       setSalesRowsState([]);
       setTopProductsState([]);
-      setSummaryState(null);
     } finally {
       setIsLoadingSales(false);
     }
   }, [period, selectedDate, todayIso, resolveBusinessId]);
+
+  const rowsByDateRange = useMemo(() => {
+    const start = activeRange?.start_date || '';
+    const end = activeRange?.end_date || '';
+    if (!start || !end) return salesRowsState;
+    return salesRowsState.filter((row) => {
+      const d = String(row.isoDate || '').slice(0, 10);
+      if (!d) return false;
+      return d >= start && d <= end;
+    });
+  }, [salesRowsState, activeRange]);
 
   useEffect(() => {
     fetchSalesData();
   }, [fetchSalesData]);
 
   const computedMetrics = useMemo(() => {
-    const ventas = filteredRows.length;
-    const ingresosRaw = filteredRows.reduce((acc, r) => acc + (parseCurrencyToNumber(r.total || 0) || 0), 0);
+    const ventas = rowsByDateRange.length;
+    const ingresosRaw = rowsByDateRange.reduce((acc, r) => acc + (parseCurrencyToNumber(r.total || 0) || 0), 0);
     const ingresos = formatCurrency(ingresosRaw);
-    const productos = filteredRows.reduce((acc, r) => acc + (Number(r.quantity) || 0), 0);
-
-    if (summaryState) {
-      return [
-        { label: 'Ventas', value: String(summaryState.total_sales || ventas), detail: 'En el periodo seleccionado' },
-        { label: 'Ingresos Generados', value: formatCurrency(summaryState.total_revenue), detail: 'Total para el periodo' },
-        { label: 'Canceladas', value: String(summaryState.total_cancelled || 0), detail: 'Ventas canceladas' },
-      ];
-    }
+    const productos = rowsByDateRange.reduce((acc, r) => acc + (Number(r.quantity) || 0), 0);
+    const canceladas = rowsByDateRange.filter((r) => String(r.status || '').toLowerCase().includes('cancel')).length;
 
     return [
       { label: 'Ventas', value: String(ventas), detail: 'En el periodo seleccionado' },
       { label: 'Ingresos Generados', value: ingresos, detail: 'Total para el periodo' },
+      { label: 'Canceladas', value: String(canceladas), detail: 'Ventas canceladas en periodo' },
       { label: 'Productos Vendidos', value: String(productos), detail: 'Unidades vendidas en periodo' },
     ];
-  }, [filteredRows, summaryState]);
+  }, [rowsByDateRange]);
 
   const openRegisterModal = () => {
     setSaleSubmitError('');

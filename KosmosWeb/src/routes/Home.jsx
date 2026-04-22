@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyraIcon.svg';
 import { getProfile, getMyBusinesses, getProductsByBusiness, getSuppliersByBusiness } from '../api/users';
-import { getSaleById, getSales, getSalesSummary } from '../api/sales';
+import { getSaleById, getSales } from '../api/sales';
 import '../styles/Home.css';
 
 const formatCurrency = (value) => {
@@ -11,10 +11,16 @@ const formatCurrency = (value) => {
   return `C$${new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)}`;
 };
 
-const toISO = (date) => date.toISOString().slice(0, 10);
+const toLocalISO = (date) => {
+  const d = date instanceof Date ? date : new Date(date);
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+};
 
 const getTodayRange = () => {
-  const today = toISO(new Date());
+  const today = toLocalISO(new Date());
   return {
     start_date: today,
     end_date: today,
@@ -59,7 +65,6 @@ function Home() {
   const [products, setProducts] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [salesRows, setSalesRows] = useState([]);
-  const [salesSummary, setSalesSummary] = useState(null);
   const [topProducts, setTopProducts] = useState([]);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -163,7 +168,6 @@ function Home() {
       setProducts([]);
       setSuppliers([]);
       setSalesRows([]);
-      setSalesSummary(null);
       setTopProducts([]);
       return;
     }
@@ -174,29 +178,28 @@ function Home() {
     try {
       const todayRange = getTodayRange();
 
-      const [productsRaw, suppliersRaw, salesRaw, summaryRaw] = await Promise.all([
+      const [productsRaw, suppliersRaw, salesRaw] = await Promise.all([
         getProductsByBusiness(businessId).catch(() => []),
         getSuppliersByBusiness(businessId).catch(() => []),
         getSales(todayRange).catch(() => []),
-        getSalesSummary(todayRange).catch(() => null),
       ]);
 
       const productsList = Array.isArray(productsRaw) ? productsRaw : [];
       const suppliersList = Array.isArray(suppliersRaw) ? suppliersRaw : [];
       const salesList = normalizeSales(Array.isArray(salesRaw) ? salesRaw : []);
+      const today = toLocalISO(new Date());
+      const salesToday = salesList.filter((sale) => sale.date === today);
 
       setProducts(productsList);
       setSuppliers(suppliersList);
-      setSalesRows(salesList);
-      setSalesSummary(summaryRaw && typeof summaryRaw === 'object' ? summaryRaw : null);
+      setSalesRows(salesToday);
 
-      const top = await fetchTopProducts(salesList, productsList);
+      const top = await fetchTopProducts(salesToday, productsList);
       setTopProducts(top);
     } catch (err) {
       setProducts([]);
       setSuppliers([]);
       setSalesRows([]);
-      setSalesSummary(null);
       setTopProducts([]);
       setErrorState('No se pudo cargar el resumen del negocio seleccionado.');
     } finally {
@@ -255,13 +258,8 @@ function Home() {
   }, [salesRows]);
 
   const metrics = useMemo(() => {
-    const totalRevenue = salesSummary?.total_revenue !== undefined
-      ? Number(salesSummary.total_revenue || 0)
-      : salesRows.reduce((acc, row) => acc + Number(row.total || 0), 0);
-
-    const totalSales = salesSummary?.total_sales !== undefined
-      ? Number(salesSummary.total_sales || 0)
-      : salesRows.length;
+    const totalRevenue = salesRows.reduce((acc, row) => acc + Number(row.total || 0), 0);
+    const totalSales = salesRows.length;
 
     return [
       {
@@ -285,7 +283,7 @@ function Home() {
         detail: 'Requieren reposicion',
       },
     ];
-  }, [salesSummary, salesRows, inventorySnapshot]);
+  }, [salesRows, inventorySnapshot]);
 
   const lyraRecommendations = useMemo(() => {
     const recommendations = [];
@@ -295,9 +293,7 @@ function Home() {
     }
 
     if (salesRows.length > 0) {
-      const revenue = salesSummary?.total_revenue !== undefined
-        ? Number(salesSummary.total_revenue || 0)
-        : salesRows.reduce((acc, row) => acc + Number(row.total || 0), 0);
+      const revenue = salesRows.reduce((acc, row) => acc + Number(row.total || 0), 0);
       recommendations.push(`Hoy llevas ${formatCurrency(revenue)} en ventas. Revisa margen en tus productos top.`);
     } else {
       recommendations.push('No hay ventas registradas hoy. Activa una accion comercial en este turno.');
@@ -310,7 +306,7 @@ function Home() {
     }
 
     return recommendations.slice(0, 3);
-  }, [inventorySnapshot, salesRows, salesSummary, suppliers.length]);
+  }, [inventorySnapshot, salesRows, suppliers.length]);
 
   return (
     <main className="home-page">

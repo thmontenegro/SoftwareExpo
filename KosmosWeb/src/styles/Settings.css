@@ -86,18 +86,20 @@
 .settings-business-grid {
   margin-top: 0.95rem;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(36rem, 1fr));
   gap: 0.88rem;
+  align-items: stretch;
 }
 
 .settings-business-card {
   background: #ffffff;
   border: 1px solid var(--settings-border);
   border-radius: 0.9rem;
-  padding: 0.76rem;
+  padding: 0.95rem;
   display: flex;
   flex-direction: column;
   gap: 0.74rem;
+  min-height: 25rem;
 }
 
 .settings-business-head {
@@ -157,6 +159,7 @@
 
 .settings-table-wrap {
   overflow-x: auto;
+  flex: 1;
 }
 
 .settings-business-card table {
@@ -307,7 +310,7 @@
   }
 
   .settings-business-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
