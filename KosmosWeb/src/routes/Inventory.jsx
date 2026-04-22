@@ -173,11 +173,6 @@ function Inventory() {
     ];
   }, [products, totalValue]);
 
-  const criticalProducts = useMemo(
-    () => products.filter((p) => p.status !== 'disponible').slice(0, 4),
-    [products],
-  );
-
   const recentProducts = useMemo(() => {
     const sorted = [...products].sort((a, b) => {
       const aTime = a.createdAt ? new Date(a.createdAt).getTime() : 0;
@@ -376,23 +371,6 @@ function Inventory() {
           </article>
 
           <aside className="inventory-sidepanel">
-            <div className="inventory-side-card">
-              <h3>Productos criticos</h3>
-              <ul>
-                {criticalProducts.length ? criticalProducts.map((item) => (
-                  <li key={item.sku}>
-                    <strong>{item.product}</strong>
-                    <span>{item.stock} unidades</span>
-                    <small>{item.supplier}</small>
-                  </li>
-                )) : (
-                  <li>
-                    <small>No hay productos criticos actualmente.</small>
-                  </li>
-                )}
-              </ul>
-            </div>
-
             <div className="inventory-side-card">
               <h3>Movimientos recientes</h3>
               <ul>
