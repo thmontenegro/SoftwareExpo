@@ -193,41 +193,41 @@ function Suppliers() {
           </div>
         </header>
 
-        <section className="suppliers-toolbar">
-          <input
-            type="search"
-            placeholder="Buscar proveedor"
-            value={searchQuery}
-            onChange={e => setSearchQuery(e.target.value)}
-          />
-          <select value={locationFilter} onChange={e => setLocationFilter(e.target.value)} aria-label="Filtro por ubicacion">
-            <option value="" disabled hidden>Ubicacion</option>
-            <option value="managua">Managua</option>
-            <option value="leon">Leon</option>
-            <option value="granada">Granada</option>
-            <option value="masaya">Masaya</option>
-            <option value="esteli">Esteli</option>
-            <option value="chinandega">Chinandega</option>
-            <option value="matagalpa">Matagalpa</option>
-            <option value="jinotepe">Jinotepe</option>
-          </select>
-          <button type="button" className="suppliers-primary-btn" onClick={openAddModal}>
-            <img src={addIcon} alt="add" className="suppliers-add-icon" />
-            <span>Agregar Proveedor</span>
-          </button>
-        </section>
-
-        <section className="suppliers-metrics">
-          {computedMetrics.map((metric) => (
-            <article key={metric.label} className="suppliers-metric-card">
-              <span>{metric.label}</span>
-              <strong>{metric.value}</strong>
-              <small>{metric.detail}</small>
-            </article>
-          ))}
-        </section>
-
         <section className="suppliers-grid">
+          <section className="suppliers-toolbar">
+            <input
+              type="search"
+              placeholder="Buscar proveedor"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+            />
+            <select value={locationFilter} onChange={e => setLocationFilter(e.target.value)} aria-label="Filtro por ubicacion">
+              <option value="" disabled hidden>Ubicacion</option>
+              <option value="managua">Managua</option>
+              <option value="leon">Leon</option>
+              <option value="granada">Granada</option>
+              <option value="masaya">Masaya</option>
+              <option value="esteli">Esteli</option>
+              <option value="chinandega">Chinandega</option>
+              <option value="matagalpa">Matagalpa</option>
+              <option value="jinotepe">Jinotepe</option>
+            </select>
+            <button type="button" className="suppliers-primary-btn" onClick={openAddModal}>
+              <img src={addIcon} alt="add" className="suppliers-add-icon" />
+              <span>Agregar Proveedor</span>
+            </button>
+          </section>
+
+          <section className="suppliers-metrics">
+            {computedMetrics.map((metric) => (
+              <article key={metric.label} className="suppliers-metric-card">
+                <span>{metric.label}</span>
+                <strong>{metric.value}</strong>
+                <small>{metric.detail}</small>
+              </article>
+            ))}
+          </section>
+
           <article className="suppliers-panel">
             <div className="suppliers-panel-head">
               <h2>Directorio de proveedores</h2>

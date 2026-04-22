@@ -79,10 +79,13 @@
 }
 
 .suppliers-toolbar {
-  margin-top: 1.15rem;
+  margin-top: 0;
   display: grid;
   grid-template-columns: 1.6fr 0.9fr auto;
   gap: 0.74rem;
+  grid-column: 1 / 2;
+  grid-row: 1 / 2;
+  margin-bottom: 0.9rem;
 }
 
 .suppliers-toolbar input,
@@ -179,10 +182,12 @@
 }
 
 .suppliers-metrics {
-  margin-top: 0.95rem;
+  margin: 0 0 0.35rem 0;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 0.78rem;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.64rem;
+  grid-column: 1 / 2;
+  grid-row: 2 / 3;
 }
 
 .suppliers-metric-card {
@@ -215,7 +220,8 @@
   margin-top: 0.95rem;
   display: grid;
   grid-template-columns: minmax(0, 2.18fr) minmax(18rem, 1fr);
-  gap: 0.88rem;
+  grid-template-rows: auto auto 1fr;
+  gap: 0.5rem 0.88rem;
   align-items: start;
 }
 
@@ -230,6 +236,8 @@
 .suppliers-panel {
   padding: 0.76rem;
   align-self: start;
+  grid-column: 1 / 2;
+  grid-row: 3 / 4;
 }
 
 .suppliers-panel-head {
@@ -320,6 +328,8 @@
   flex-direction: column;
   gap: 0.88rem;
   align-self: start;
+  grid-column: 2 / 3;
+  grid-row: 2 / 4;
 }
 
 .suppliers-side-card {
@@ -403,6 +413,13 @@
 @media (max-width: 1120px) {
   .suppliers-grid {
     grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .suppliers-sidepanel {
+    grid-column: auto;
+    grid-row: auto;
+    min-height: auto;
   }
 }
 
