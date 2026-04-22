@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import Navbar from '../components/Navbar';
-import lyraIcon from '../assets/icons/lyraIcon.png';
+import lyraIcon from '../assets/icons/lyraIcon.svg';
 import { getProfile, getMyBusinesses, getProductsByBusiness, getSuppliersByBusiness } from '../api/users';
 import { getSaleById, getSales, getSalesSummary } from '../api/sales';
 import '../styles/Home.css';
@@ -317,10 +317,6 @@ function Home() {
       <Navbar />
       <section className="home-content">
         <header className="home-topbar">
-          <button type="button" className="home-lyra-chip">
-            <img src={lyraIcon} alt="Lyra" />
-            <span>Lyra</span>
-          </button>
         </header>
 
         <header className="home-header">
@@ -455,7 +451,7 @@ function Home() {
                   <li key={`lyra-${idx}`}>{recommendation}</li>
                 ))}
               </ul>
-              <button type="button" className="home-lyra-btn">Ver recomendaciones</button>
+              <button type="button" className="home-lyra-btn" onClick={() => window.dispatchEvent(new Event('openLyra'))}>Consultar a Lyra</button>
             </article>
 
             <article className="home-card home-suppliers-card">

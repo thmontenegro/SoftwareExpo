@@ -81,3 +81,43 @@
   font-weight: 700;
   color: #000c78;
 }
+
+/* global Lyra button positioned top-right */
+.global-lyra-btn{
+  position:fixed;
+  top:16px;
+  right:16px;
+  z-index:9998;
+  height:44px;
+  border-radius:10px;
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px;
+  background: rgba(255,255,255,0.18);
+  color: #082a6b;
+  border: 1px solid rgba(255,255,255,0.3);
+  cursor:pointer;
+  box-shadow:0 6px 18px rgba(2,6,23,0.06);
+  font-family: 'Space Grotesk', sans-serif;
+  font-weight:600;
+  font-size:14px;
+}
+.global-lyra-btn img{width:24px;height:24px;display:block;background:transparent}
+.global-lyra-btn .global-lyra-label{color:#082a6b}
+
+/* style existing Lyra chips in views to match */
+.home-lyra-chip, .inventory-lyra-chip, .suppliers-lyra-chip {
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  padding:6px 10px;
+  background: rgba(255,255,255,0.18);
+  color: #082a6b;
+  border-radius:8px;
+  border: 1px solid rgba(255,255,255,0.28);
+  cursor:pointer;
+}
+.home-lyra-chip img, .inventory-lyra-chip img, .suppliers-lyra-chip img { width:20px; height:20px; background:transparent }
+.home-lyra-chip span, .inventory-lyra-chip span, .suppliers-lyra-chip span { color:#082a6b }
+

@@ -14,7 +14,10 @@ import proveedoresFill from '../assets/icons/proveedoresFill.svg';
 import ventas from '../assets/icons/ventas.svg';
 import ventasFill from '../assets/icons/ventasFill.svg';
 import kosmosLogo from '../assets/icons/kosmoslogograd.svg';
+import lyraIcon from '../assets/icons/lyraIcon.svg';
+import LyraChat from './LyraChat';
 import '../styles/Navbar.css';
+import { useState, useEffect } from 'react';
 
 const topItems = [
   { key: 'inicio', icon: inicio, iconFill: inicioFill, path: '/dashboard/inicio' },
@@ -38,6 +41,12 @@ const formatLabel = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 
 function Navbar() {
   const { pathname } = useLocation();
+  const [lyraOpen, setLyraOpen] = useState(false);
+  useEffect(() => {
+    const onOpen = () => setLyraOpen(true);
+    window.addEventListener('openLyra', onOpen);
+    return () => window.removeEventListener('openLyra', onOpen);
+  }, []);
   return (
     <nav className="navbar">
       <div className="navbar-inner">
@@ -74,6 +83,11 @@ function Navbar() {
           })}
         </ul>
       </div>
+      <button className="global-lyra-btn" title="Lyra" onClick={() => setLyraOpen(true)}>
+        <img src={lyraIcon} alt="Lyra" />
+        <span className="global-lyra-label">Lyra</span>
+      </button>
+      <LyraChat open={lyraOpen} onClose={() => setLyraOpen(false)} />
     </nav>
   );
 }

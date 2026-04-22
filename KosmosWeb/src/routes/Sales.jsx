@@ -2,7 +2,7 @@ import Navbar from '../components/Navbar';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { createSale, getSaleById, getSales, getSalesSummary } from '../api/sales';
 import { getMyBusinesses, getProductsByBusiness } from '../api/users';
-import lyraIcon from '../assets/icons/lyraIcon.png';
+import lyraIcon from '../assets/icons/lyraIcon.svg';
 import addIcon from '../assets/icons/add.svg';
 import closeIcon from '../assets/icons/close.svg';
 import '../styles/Sales.css';
@@ -507,7 +507,7 @@ function Sales() {
                 <span>Lyra - Recomendaciones</span>
               </div>
               <p>Refuerza promociones en Sensor XR-12 y Cable Flux para aumentar margen durante el cierre semanal.</p>
-              <button type="button">Ver recomendaciones</button>
+              <button type="button">Consultar a Lyra</button>
             </div>
           </aside>
         </section>

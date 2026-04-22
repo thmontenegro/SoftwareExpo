@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import Navbar from '../components/Navbar';
-import lyraIcon from '../assets/icons/lyraIcon.png';
+import lyraIcon from '../assets/icons/lyraIcon.svg';
 import addIcon from '../assets/icons/add.svg';
 import closeIcon from '../assets/icons/close.svg';
 import editIcon from '../assets/icons/edit.svg';
@@ -365,12 +365,7 @@ function Inventory() {
       <Navbar />
       <section className="inventory-content">
         <header className="inventory-topbar">
-          <div className="inventory-topbar-actions">
-            <button type="button" className="inventory-lyra-chip">
-              <img src={lyraIcon} alt="Lyra" />
-              <span>Lyra</span>
-            </button>
-          </div>
+          <div className="inventory-topbar-actions"></div>
         </header>
 
         <header className="inventory-header">

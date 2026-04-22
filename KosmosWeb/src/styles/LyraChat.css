@@ -1,0 +1,83 @@
+.lyra-chat-overlay{
+  position:fixed;
+  inset:0;
+  display:flex;
+  align-items:flex-end;
+  justify-content:flex-end;
+  padding:24px;
+  z-index:9999;
+  background: rgba(0,0,0,0.25);
+}
+.lyra-chat{
+  width:360px;
+  max-width:calc(100% - 48px);
+  background:#fff;
+  border-radius:12px;
+  box-shadow:0 10px 30px rgba(0,0,0,0.2);
+  overflow:hidden;
+  position:relative;
+  display:flex;
+  flex-direction:column;
+}
+.lyra-chat::before{
+  content:'';
+  position:absolute;
+  right:0;
+  bottom:0;
+  width:120px;
+  height:120px;
+  background-image:url('../assets/icons/lyraIcon.svg');
+  background-size:cover;
+  opacity:0.06;
+  pointer-events:none;
+}
+.lyra-chat-close{
+  position:absolute;
+  top:8px;
+  right:8px;
+  background:transparent;
+  border:0;
+  padding:6px;
+  cursor:pointer;
+}
+.lyra-chat-close img{width:18px;height:18px}
+.lyra-chat-header{
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding:14px 16px;
+  border-bottom:1px solid #f0f0f0;
+}
+.lyra-chat-header img{width:36px;height:36px}
+.lyra-chat-header h3{margin:0;font-size:16px}
+.lyra-chat-body{
+  padding:12px 16px;
+  min-height:140px;
+  max-height:320px;
+  overflow:auto;
+}
+.lyra-bot-message{
+  background:#f6f9ff;
+  padding:10px 12px;
+  border-radius:10px;
+  display:inline-block;
+}
+.lyra-chat-input{
+  display:flex;
+  gap:8px;
+  padding:12px;
+  border-top:1px solid #f0f0f0;
+}
+.lyra-chat-input input{flex:1;padding:8px 10px;border:1px solid #e6e6e6;border-radius:8px}
+.lyra-send-btn{
+  background: #082a6b;
+  color: #fff;
+  border: 0;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 120ms ease, transform 80ms ease;
+}
+.lyra-send-btn:hover{background:#06306a}
+.lyra-send-btn:active{transform:translateY(1px)}
+.lyra-send-btn:focus{outline:2px solid rgba(8,42,107,0.15);outline-offset:2px}

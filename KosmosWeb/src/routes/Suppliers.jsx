@@ -1,5 +1,5 @@
 import Navbar from '../components/Navbar';
-import lyraIcon from '../assets/icons/lyraIcon.png';
+import lyraIcon from '../assets/icons/lyraIcon.svg';
 import addIcon from '../assets/icons/add.svg';
 import closeIcon from '../assets/icons/close.svg';
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -178,12 +178,7 @@ function Suppliers() {
       <Navbar />
       <section className="suppliers-content">
         <header className="suppliers-topbar">
-          <div className="suppliers-topbar-actions">
-            <button type="button" className="suppliers-lyra-chip">
-              <img src={lyraIcon} alt="Lyra" />
-              <span>Lyra</span>
-            </button>
-          </div>
+          <div className="suppliers-topbar-actions"></div>
         </header>
 
         <header className="suppliers-header">
@@ -330,7 +325,7 @@ function Suppliers() {
                 <span>Lyra - Recomendaciones</span>
               </div>
               <p>Consolida compras con Nova y Verde Supply para reducir costos logisticos y mejorar tiempos de entrega.</p>
-              <button type="button">Ver recomendaciones</button>
+              <button type="button" onClick={() => window.dispatchEvent(new Event('openLyra'))}>Consultar a Lyra</button>
             </div>
           </aside>
         </section>

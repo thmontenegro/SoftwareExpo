@@ -17,6 +17,24 @@ function filtrarActivos(arr) {
 			})
 		: [];
 }
+// Valida RUC según tipos permitidos por la DGI
+// Acepta 14 caracteres en total y rechaza los que inician con cuatro ceros
+const validateRUC = (raw) => {
+	if (!raw) return false;
+	const ruc = String(raw).trim().toUpperCase();
+	if (ruc.length !== 14) return false;
+	if (ruc.startsWith('0000')) return false; // rechazados según regla
+	// Patrones admitidos (según ejemplos proporcionados):
+	// - 14 dígitos (posible variante)
+	// - 13 dígitos + letra al final (ej: 0013007660022M)
+	// - letra inicial N/R/E/J seguida de 13 dígitos (ej: N0000000000019, R123...)
+	const patterns = [
+		/^[0-9]{14}$/,    // 14 dígitos
+		/^[0-9]{13}[A-Z]$/, // 13 dígitos + letra
+		/^[NREJ][0-9]{13}$/i // inicial N|R|E|J + 13 dígitos
+	];
+	return patterns.some((re) => re.test(ruc));
+};
 import Navbar from '../components/Navbar';
 import { useState, useEffect } from 'react';
 import '../styles/Profile.css';
@@ -346,8 +364,8 @@ function Profile() {
 												setAddBusinessError('Completa ambos campos.');
 												return;
 											}
-											if (!/^\d{14}$/.test(ruc)) {
-												setAddBusinessError('El RUC debe tener exactamente 14 dígitos.');
+											if (!validateRUC(ruc)) {
+												setAddBusinessError('RUC inválido. Debe tener 14 caracteres y ajustarse a los tipos aceptados (N/R/E/J + 13 dígitos, 13 dígitos + letra, o 14 dígitos). No puede iniciar con "0000".');
 												return;
 											}
 											try {
@@ -374,15 +392,15 @@ function Profile() {
 											name="ruc"
 											type="text"
 											maxLength={14}
-											pattern="\d{14}"
 											value={addBusinessForm.ruc}
 											onChange={e => {
-												if (/^\d{0,14}$/.test(e.target.value)) setAddBusinessForm(f => ({ ...f, ruc: e.target.value }));
+												const v = e.target.value.toUpperCase();
+												// permitir solo caracteres alfanuméricos hasta 14
+												if (/^[A-Z0-9]{0,14}$/.test(v)) setAddBusinessForm(f => ({ ...f, ruc: v }));
 												setAddBusinessError('');
 												setAddBusinessSuccess('');
 											}}
 											required
-											inputMode="numeric"
 										/>
 										<label className="profile-label" htmlFor="popup-business-name">Nombre del Negocio</label>
 										<input
