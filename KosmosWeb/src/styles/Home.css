@@ -83,24 +83,12 @@
   gap: 0.7rem;
 }
 
-.home-period-selector {
-  min-width: 12.5rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.42rem;
-}
-
 .home-business-selector label {
   color: #f2f7ff;
   font-size: 0.84rem;
   font-weight: 700;
 }
 
-.home-period-selector label {
-  color: #f2f7ff;
-  font-size: 0.84rem;
-  font-weight: 700;
-}
 
 .home-business-selector select {
   border: 1px solid rgba(255, 255, 255, 0.35);
@@ -117,20 +105,6 @@
   background: #ffffff;
 }
 
-.home-period-selector select {
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(255, 255, 255, 0.2);
-  color: #ffffff;
-  border-radius: 0.78rem;
-  padding: 0.62rem 0.75rem;
-  font-family: inherit;
-  outline: none;
-}
-
-.home-period-selector select option {
-  color: #1b275f;
-  background: #ffffff;
-}
 
 .home-error {
   margin: 0.7rem 0 0;
@@ -179,29 +153,6 @@
   line-height: 1.08;
 }
 
-.home-metric-value-row {
-  display: flex;
-  align-items: baseline;
-  gap: 0.4rem;
-}
-
-.home-metric-trend {
-  font-style: normal;
-  font-size: 0.72rem;
-  font-weight: 700;
-}
-
-.home-metric-trend.up {
-  color: #0f7b63;
-}
-
-.home-metric-trend.down {
-  color: #a61435;
-}
-
-.home-metric-trend.neutral {
-  color: #6a769f;
-}
 
 .home-metric-card small {
   color: #6f7ba4;
@@ -401,11 +352,6 @@
   }
 
   .home-business-selector {
-    width: 100%;
-    min-width: 0;
-  }
-
-  .home-period-selector {
     width: 100%;
     min-width: 0;
   }

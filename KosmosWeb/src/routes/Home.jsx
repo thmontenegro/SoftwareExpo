@@ -5,13 +5,6 @@ import { getProfile, getMyBusinesses, getProductsByBusiness, getSuppliersByBusin
 import { getSaleById, getSales, getSalesSummary } from '../api/sales';
 import '../styles/Home.css';
 
-const PERIOD_OPTIONS = [
-  { value: 'semana', label: 'Esta semana', days: 7 },
-  { value: 'mes', label: 'Este mes', days: 30 },
-  { value: '3meses', label: 'Ultimos 3 meses', days: 90 },
-  { value: '6meses', label: 'Ultimos 6 meses', days: 180 },
-];
-
 const formatCurrency = (value) => {
   const n = Number(value || 0);
   if (!Number.isFinite(n)) return 'C$0.00';
@@ -20,29 +13,11 @@ const formatCurrency = (value) => {
 
 const toISO = (date) => date.toISOString().slice(0, 10);
 
-const getRangeByPeriod = (period) => {
-  const option = PERIOD_OPTIONS.find((item) => item.value === period) || PERIOD_OPTIONS[0];
-  const now = new Date();
-
-  const endCurrent = new Date(now);
-  const startCurrent = new Date(now);
-  startCurrent.setDate(endCurrent.getDate() - (option.days - 1));
-
-  const endPrevious = new Date(startCurrent);
-  endPrevious.setDate(startCurrent.getDate() - 1);
-  const startPrevious = new Date(endPrevious);
-  startPrevious.setDate(endPrevious.getDate() - (option.days - 1));
-
+const getTodayRange = () => {
+  const today = toISO(new Date());
   return {
-    current: {
-      start_date: toISO(startCurrent),
-      end_date: toISO(endCurrent),
-    },
-    previous: {
-      start_date: toISO(startPrevious),
-      end_date: toISO(endPrevious),
-    },
-    label: option.label,
+    start_date: today,
+    end_date: today,
   };
 };
 
@@ -76,31 +51,15 @@ const normalizeSales = (rows) => {
 
 const getBusinessId = (business) => String(business?.business_id || business?.id || business?._id || '');
 
-const calcVariation = (current, previous) => {
-  const curr = Number(current || 0);
-  const prev = Number(previous || 0);
-  if (!Number.isFinite(curr) || !Number.isFinite(prev) || prev <= 0) return null;
-  return ((curr - prev) / prev) * 100;
-};
-
-const getVariationLabel = (variation) => {
-  if (variation == null || !Number.isFinite(variation)) return '';
-  const rounded = Math.round(variation * 10) / 10;
-  const sign = rounded > 0 ? '+' : '';
-  return `${sign}${rounded}%`;
-};
-
 function Home() {
   const [userName, setUserName] = useState('');
   const [businesses, setBusinesses] = useState([]);
   const [selectedBusinessId, setSelectedBusinessId] = useState('');
-  const [period, setPeriod] = useState('mes');
 
   const [products, setProducts] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [salesRows, setSalesRows] = useState([]);
   const [salesSummary, setSalesSummary] = useState(null);
-  const [previousSalesSummary, setPreviousSalesSummary] = useState(null);
   const [topProducts, setTopProducts] = useState([]);
 
   const [isLoading, setIsLoading] = useState(true);
@@ -110,8 +69,6 @@ function Home() {
     () => businesses.find((b) => getBusinessId(b) === selectedBusinessId) || null,
     [businesses, selectedBusinessId],
   );
-
-  const periodLabel = useMemo(() => getRangeByPeriod(period).label, [period]);
 
   const loadInitial = useCallback(async () => {
     setIsLoading(true);
@@ -207,7 +164,6 @@ function Home() {
       setSuppliers([]);
       setSalesRows([]);
       setSalesSummary(null);
-      setPreviousSalesSummary(null);
       setTopProducts([]);
       return;
     }
@@ -216,14 +172,13 @@ function Home() {
     setErrorState('');
 
     try {
-      const range = getRangeByPeriod(period);
+      const todayRange = getTodayRange();
 
-      const [productsRaw, suppliersRaw, salesRaw, summaryRaw, previousSummaryRaw] = await Promise.all([
+      const [productsRaw, suppliersRaw, salesRaw, summaryRaw] = await Promise.all([
         getProductsByBusiness(businessId).catch(() => []),
         getSuppliersByBusiness(businessId).catch(() => []),
-        getSales(range.current).catch(() => []),
-        getSalesSummary(range.current).catch(() => null),
-        getSalesSummary(range.previous).catch(() => null),
+        getSales(todayRange).catch(() => []),
+        getSalesSummary(todayRange).catch(() => null),
       ]);
 
       const productsList = Array.isArray(productsRaw) ? productsRaw : [];
@@ -234,7 +189,6 @@ function Home() {
       setSuppliers(suppliersList);
       setSalesRows(salesList);
       setSalesSummary(summaryRaw && typeof summaryRaw === 'object' ? summaryRaw : null);
-      setPreviousSalesSummary(previousSummaryRaw && typeof previousSummaryRaw === 'object' ? previousSummaryRaw : null);
 
       const top = await fetchTopProducts(salesList, productsList);
       setTopProducts(top);
@@ -243,13 +197,12 @@ function Home() {
       setSuppliers([]);
       setSalesRows([]);
       setSalesSummary(null);
-      setPreviousSalesSummary(null);
       setTopProducts([]);
       setErrorState('No se pudo cargar el resumen del negocio seleccionado.');
     } finally {
       setIsLoading(false);
     }
-  }, [fetchTopProducts, period]);
+  }, [fetchTopProducts]);
 
   useEffect(() => {
     loadInitial();
@@ -310,39 +263,29 @@ function Home() {
       ? Number(salesSummary.total_sales || 0)
       : salesRows.length;
 
-    const previousRevenue = previousSalesSummary?.total_revenue;
-    const previousSales = previousSalesSummary?.total_sales;
-
-    const revenueVariation = calcVariation(totalRevenue, previousRevenue);
-    const salesVariation = calcVariation(totalSales, previousSales);
-
     return [
       {
         label: 'Ingresos',
         value: formatCurrency(totalRevenue),
-        detail: periodLabel,
-        variation: revenueVariation,
+        detail: 'Datos de hoy',
       },
       {
         label: 'Ventas',
         value: String(totalSales),
-        detail: 'Registros del periodo',
-        variation: salesVariation,
+        detail: 'Registros de hoy',
       },
       {
         label: 'Productos activos',
         value: String(inventorySnapshot.all.length),
         detail: `${inventorySnapshot.low.length} con stock bajo`,
-        variation: null,
       },
       {
         label: 'Stock bajo',
         value: String(inventorySnapshot.low.length),
         detail: 'Requieren reposicion',
-        variation: null,
       },
     ];
-  }, [salesSummary, previousSalesSummary, salesRows, inventorySnapshot, periodLabel]);
+  }, [salesSummary, salesRows, inventorySnapshot]);
 
   const lyraRecommendations = useMemo(() => {
     const recommendations = [];
@@ -355,9 +298,9 @@ function Home() {
       const revenue = salesSummary?.total_revenue !== undefined
         ? Number(salesSummary.total_revenue || 0)
         : salesRows.reduce((acc, row) => acc + Number(row.total || 0), 0);
-      recommendations.push(`En ${periodLabel.toLowerCase()} llevas ${formatCurrency(revenue)} en ventas. Revisa margen en tus productos top.`);
+      recommendations.push(`Hoy llevas ${formatCurrency(revenue)} en ventas. Revisa margen en tus productos top.`);
     } else {
-      recommendations.push(`No hay ventas registradas para ${periodLabel.toLowerCase()}. Activa una accion comercial esta semana.`);
+      recommendations.push('No hay ventas registradas hoy. Activa una accion comercial en este turno.');
     }
 
     if (suppliers.length === 0) {
@@ -367,7 +310,7 @@ function Home() {
     }
 
     return recommendations.slice(0, 3);
-  }, [inventorySnapshot, salesRows, salesSummary, suppliers.length, periodLabel]);
+  }, [inventorySnapshot, salesRows, salesSummary, suppliers.length]);
 
   return (
     <main className="home-page">
@@ -385,7 +328,7 @@ function Home() {
             <h1>Hola, {userName || 'usuario'}</h1>
             <p>
               {selectedBusiness
-                ? `Este es el estado general de ${selectedBusiness.business_name || 'tu negocio'} en ${periodLabel.toLowerCase()}.`
+                ? `Este es el estado general de ${selectedBusiness.business_name || 'tu negocio'} el dia de hoy.`
                 : 'Selecciona un negocio para ver su resumen ejecutivo.'}
             </p>
           </div>
@@ -406,19 +349,6 @@ function Home() {
                 ))}
               </select>
             </div>
-
-            <div className="home-period-selector">
-              <label htmlFor="home-period-select">Periodo</label>
-              <select
-                id="home-period-select"
-                value={period}
-                onChange={(e) => setPeriod(e.target.value)}
-              >
-                {PERIOD_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>{option.label}</option>
-                ))}
-              </select>
-            </div>
           </div>
         </header>
 
@@ -427,26 +357,13 @@ function Home() {
         <section className="home-main-grid">
           <section className="home-left-col">
             <section className="home-metrics-grid">
-              {metrics.map((metric) => {
-                const variationClass = metric.variation == null
-                  ? 'neutral'
-                  : metric.variation >= 0 ? 'up' : 'down';
-
-                return (
-                  <article key={metric.label} className="home-metric-card">
-                    <span>{metric.label}</span>
-                    <div className="home-metric-value-row">
-                      <strong>{isLoading ? '...' : metric.value}</strong>
-                      {metric.variation != null && (
-                        <em className={`home-metric-trend ${variationClass}`}>
-                          {getVariationLabel(metric.variation)}
-                        </em>
-                      )}
-                    </div>
-                    <small>{metric.detail}</small>
-                  </article>
-                );
-              })}
+              {metrics.map((metric) => (
+                <article key={metric.label} className="home-metric-card">
+                  <span>{metric.label}</span>
+                  <strong>{isLoading ? '...' : metric.value}</strong>
+                  <small>{metric.detail}</small>
+                </article>
+              ))}
             </section>
 
             <section className="home-blocks-grid">

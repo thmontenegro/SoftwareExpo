@@ -3,8 +3,9 @@ import Navbar from '../components/Navbar';
 import lyraIcon from '../assets/icons/lyraIcon.png';
 import addIcon from '../assets/icons/add.svg';
 import closeIcon from '../assets/icons/close.svg';
+import editIcon from '../assets/icons/edit.svg';
 import deleteIcon from '../assets/icons/delete.svg';
-import { createProduct, getMyBusinesses, getProductsByBusiness, getSuppliersByBusiness } from '../api/users';
+import { createProduct, getMyBusinesses, getProducts, getProductsByBusiness, getSuppliersByBusiness, updateProduct } from '../api/users';
 import '../styles/Inventory.css';
 
 const statusLabels = {
@@ -36,10 +37,20 @@ function Inventory() {
   const [errorState, setErrorState] = useState('');
 
   const [showAddProductModal, setShowAddProductModal] = useState(false);
+  const [showEditProductModal, setShowEditProductModal] = useState(false);
   const [isSubmittingProduct, setIsSubmittingProduct] = useState(false);
   const [productSubmitError, setProductSubmitError] = useState('');
   const [productSubmitSuccess, setProductSubmitSuccess] = useState('');
   const [newProductForm, setNewProductForm] = useState({
+    name: '',
+    description: '',
+    price: '',
+    cost_price: '',
+    stock_quantity: '',
+    supplier_id: '',
+  });
+  const [editProductForm, setEditProductForm] = useState({
+    product_id: '',
     name: '',
     description: '',
     price: '',
@@ -82,22 +93,32 @@ function Inventory() {
       }
 
       const [productsRaw, suppliersRaw] = await Promise.all([
-        getProductsByBusiness(businessId),
+        getProducts().catch(() => getProductsByBusiness(businessId)),
         getSuppliersByBusiness(businessId).catch(() => []),
       ]);
 
       const list = Array.isArray(productsRaw) ? productsRaw : [];
+      const supplierNameById = (Array.isArray(suppliersRaw) ? suppliersRaw : []).reduce((acc, s) => {
+        const id = String(s.supplier_id || s.id || s._id || '');
+        if (id) acc[id] = s.name || s.supplier_name || 'Proveedor';
+        return acc;
+      }, {});
+
       const mapped = list.map((p, idx) => {
         const stock = Number(p.stock_quantity || 0);
         const unitPrice = Number(p.price || 0);
+        const unitCost = Number(p.cost_price || 0);
+        const supplierId = String(p.supplier_id || p.supplierId || '');
         return {
           sku: String(p.product_id || p.id || p._id || `prod-${idx}`),
           product: p.name || 'Sin nombre',
           description: p.description || 'Sin descripcion',
           stock,
-          supplier: p.supplier_name || 'Sin proveedor',
+          supplier: p.supplier_name || supplierNameById[supplierId] || 'Sin proveedor',
+          supplierId,
           status: getStockStatus(stock),
           price: unitPrice,
+          costPrice: unitCost,
           createdAt: p.created_at || '',
         };
       });
@@ -214,6 +235,28 @@ function Inventory() {
     setProductSubmitSuccess('');
   };
 
+  const openEditProductModal = (item) => {
+    setProductSubmitError('');
+    setProductSubmitSuccess('');
+    setEditProductForm({
+      product_id: item.sku,
+      name: item.product || '',
+      description: item.description || '',
+      price: item.price ? String(item.price) : '',
+      cost_price: item.costPrice ? String(item.costPrice) : '',
+      stock_quantity: String(item.stock ?? ''),
+      supplier_id: item.supplierId || '',
+    });
+    setShowEditProductModal(true);
+  };
+
+  const closeEditProductModal = () => {
+    setShowEditProductModal(false);
+    setIsSubmittingProduct(false);
+    setProductSubmitError('');
+    setProductSubmitSuccess('');
+  };
+
   const submitNewProduct = async (event) => {
     event.preventDefault();
 
@@ -260,6 +303,58 @@ function Inventory() {
     } catch (err) {
       const backendMessage = err?.response?.data?.message;
       setProductSubmitError(backendMessage || 'No se pudo agregar el producto.');
+    } finally {
+      setIsSubmittingProduct(false);
+    }
+  };
+
+  const submitEditProduct = async (event) => {
+    event.preventDefault();
+
+    const payload = {
+      name: editProductForm.name.trim(),
+      description: editProductForm.description.trim(),
+      price: Number(editProductForm.price),
+      cost_price: Number(editProductForm.cost_price),
+      stock_quantity: Number(editProductForm.stock_quantity || 0),
+      supplier_id: editProductForm.supplier_id || null,
+    };
+
+    if (!editProductForm.product_id) {
+      setProductSubmitError('No se pudo identificar el producto a editar.');
+      return;
+    }
+    if (!payload.name) {
+      setProductSubmitError('El nombre del producto es obligatorio.');
+      return;
+    }
+    if (!Number.isFinite(payload.price) || payload.price <= 0) {
+      setProductSubmitError('El precio de venta debe ser mayor que cero.');
+      return;
+    }
+    if (!Number.isFinite(payload.cost_price) || payload.cost_price <= 0) {
+      setProductSubmitError('El costo debe ser mayor que cero.');
+      return;
+    }
+    if (!Number.isFinite(payload.stock_quantity) || payload.stock_quantity < 0) {
+      setProductSubmitError('El stock no puede ser negativo.');
+      return;
+    }
+
+    setIsSubmittingProduct(true);
+    setProductSubmitError('');
+    setProductSubmitSuccess('');
+
+    try {
+      await updateProduct(editProductForm.product_id, payload);
+      setProductSubmitSuccess('Producto actualizado correctamente.');
+      await fetchInventory();
+      setTimeout(() => {
+        closeEditProductModal();
+      }, 600);
+    } catch (err) {
+      const backendMessage = err?.response?.data?.message;
+      setProductSubmitError(backendMessage || 'No se pudo actualizar el producto.');
     } finally {
       setIsSubmittingProduct(false);
     }
@@ -331,6 +426,8 @@ function Inventory() {
                     <th>ID</th>
                     <th>Producto</th>
                     <th>Descripcion</th>
+                    <th>Precio</th>
+                    <th>Costo</th>
                     <th>Stock</th>
                     <th>Proveedor</th>
                     <th>Estado</th>
@@ -339,17 +436,19 @@ function Inventory() {
                 </thead>
                 <tbody>
                   {isLoading ? (
-                    <tr><td colSpan="7" className="inventory-table-state">Cargando inventario...</td></tr>
+                    <tr><td colSpan="9" className="inventory-table-state">Cargando inventario...</td></tr>
                   ) : errorState ? (
-                    <tr><td colSpan="7" className="inventory-table-state inventory-table-state-error">{errorState}</td></tr>
+                    <tr><td colSpan="9" className="inventory-table-state inventory-table-state-error">{errorState}</td></tr>
                   ) : filteredRows.length === 0 ? (
-                    <tr><td colSpan="7" className="inventory-table-state">No hay productos para los filtros seleccionados.</td></tr>
+                    <tr><td colSpan="9" className="inventory-table-state">No hay productos para los filtros seleccionados.</td></tr>
                   ) : (
                     filteredRows.map((item) => (
                       <tr key={item.sku}>
                         <td>{item.sku}</td>
                         <td>{item.product}</td>
                         <td>{item.description}</td>
+                        <td>{formatCurrency(item.price)}</td>
+                        <td>{formatCurrency(item.costPrice)}</td>
                         <td>{item.stock}</td>
                         <td>{item.supplier}</td>
                         <td>
@@ -357,6 +456,9 @@ function Inventory() {
                         </td>
                         <td className="inventory-actions-col">
                           <div className="inventory-actions">
+                            <button type="button" className="inventory-icon-btn" aria-label={`Editar ${item.product}`} onClick={() => openEditProductModal(item)}>
+                              <img src={editIcon} alt="" />
+                            </button>
                             <button type="button" className="inventory-icon-btn" aria-label={`Eliminar ${item.product}`}>
                               <img src={deleteIcon} alt="" />
                             </button>
@@ -467,6 +569,79 @@ function Inventory() {
                   <button type="button" className="inventory-btn-cancel" onClick={closeAddProductModal} disabled={isSubmittingProduct}>Cancelar</button>
                   <button type="submit" className="inventory-btn-submit" disabled={isSubmittingProduct}>
                     {isSubmittingProduct ? 'Guardando...' : 'Guardar producto'}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        )}
+
+        {showEditProductModal && (
+          <div className="inventory-modal-overlay" onMouseDown={closeEditProductModal}>
+            <div className="inventory-modal" onMouseDown={(e) => e.stopPropagation()}>
+              <button className="inventory-modal-close" onClick={closeEditProductModal} aria-label="Cerrar">
+                <img src={closeIcon} alt="close" width="18" height="18" />
+              </button>
+              <h3>Editar producto</h3>
+              <form onSubmit={submitEditProduct}>
+                <input
+                  placeholder="Nombre"
+                  value={editProductForm.name}
+                  onChange={(e) => setEditProductForm((prev) => ({ ...prev, name: e.target.value }))}
+                  required
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  placeholder="Descripcion"
+                  value={editProductForm.description}
+                  onChange={(e) => setEditProductForm((prev) => ({ ...prev, description: e.target.value }))}
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Precio de venta"
+                  value={editProductForm.price}
+                  onChange={(e) => setEditProductForm((prev) => ({ ...prev, price: e.target.value }))}
+                  required
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="Costo"
+                  value={editProductForm.cost_price}
+                  onChange={(e) => setEditProductForm((prev) => ({ ...prev, cost_price: e.target.value }))}
+                  required
+                  disabled={isSubmittingProduct}
+                />
+                <input
+                  type="number"
+                  min="0"
+                  step="1"
+                  placeholder="Stock"
+                  value={editProductForm.stock_quantity}
+                  onChange={(e) => setEditProductForm((prev) => ({ ...prev, stock_quantity: e.target.value }))}
+                  disabled={isSubmittingProduct}
+                />
+                <select
+                  value={editProductForm.supplier_id}
+                  onChange={(e) => setEditProductForm((prev) => ({ ...prev, supplier_id: e.target.value }))}
+                  disabled={isSubmittingProduct}
+                >
+                  <option value="">Sin proveedor</option>
+                  {supplierOptions.map((supplier) => (
+                    <option key={supplier.supplier_id} value={supplier.supplier_id}>{supplier.name}</option>
+                  ))}
+                </select>
+                {productSubmitError && <small className="inventory-submit-error">{productSubmitError}</small>}
+                {productSubmitSuccess && <small className="inventory-submit-success">{productSubmitSuccess}</small>}
+                <div className="inventory-modal-actions">
+                  <button type="button" className="inventory-btn-cancel" onClick={closeEditProductModal} disabled={isSubmittingProduct}>Cancelar</button>
+                  <button type="submit" className="inventory-btn-submit" disabled={isSubmittingProduct}>
+                    {isSubmittingProduct ? 'Guardando...' : 'Guardar cambios'}
                   </button>
                 </div>
               </form>

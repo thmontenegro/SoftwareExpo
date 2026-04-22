@@ -35,7 +35,7 @@ function Settings() {
   const [employeeSubmitError, setEmployeeSubmitError] = useState('');
   const [employeeSubmitSuccess, setEmployeeSubmitSuccess] = useState('');
   const [newEmployeeForm, setNewEmployeeForm] = useState({
-    username: '',
+    email: '',
     password: '',
   });
 
@@ -133,7 +133,7 @@ function Settings() {
     setTargetBusinessId(String(businessId || ''));
     setEmployeeSubmitError('');
     setEmployeeSubmitSuccess('');
-    setNewEmployeeForm({ username: '', password: '' });
+    setNewEmployeeForm({ email: '', password: '' });
     setShowAddEmployeeModal(true);
   };
 
@@ -153,20 +153,20 @@ function Settings() {
       return;
     }
 
-    const username = newEmployeeForm.username.trim();
+    const email = newEmployeeForm.email.trim();
     const password = newEmployeeForm.password;
 
-    if (!username || !password) {
-      setEmployeeSubmitError('Completa usuario y contrasena.');
+    if (!email || !password) {
+      setEmployeeSubmitError('Completa correo electronico y contrasena.');
       return;
     }
 
-    if (!username.includes('@')) {
-      setEmployeeSubmitError('Con el backend actual, el usuario debe tener formato de correo.');
+    if (!email.includes('@')) {
+      setEmployeeSubmitError('El correo electronico debe tener un formato valido.');
       return;
     }
 
-    const localPart = username.split('@')[0] || 'empleado';
+    const localPart = email.split('@')[0] || 'empleado';
     const parts = localPart
       .replace(/[^a-zA-Z0-9._-]/g, ' ')
       .split(/[._\s-]+/)
@@ -175,7 +175,7 @@ function Settings() {
     const payload = {
       name: parts[0] || 'Empleado',
       last_name: parts.slice(1).join(' ') || 'Kosmos',
-      email: username,
+      email,
       password,
     };
 
@@ -301,9 +301,10 @@ function Settings() {
               </p>
               <form onSubmit={handleCreateEmployee}>
                 <input
-                  placeholder="Usuario"
-                  value={newEmployeeForm.username}
-                  onChange={(e) => setNewEmployeeForm((prev) => ({ ...prev, username: e.target.value }))}
+                  type="email"
+                  placeholder="Correo electronico"
+                  value={newEmployeeForm.email}
+                  onChange={(e) => setNewEmployeeForm((prev) => ({ ...prev, email: e.target.value }))}
                   disabled={isSubmittingEmployee}
                   required
                 />

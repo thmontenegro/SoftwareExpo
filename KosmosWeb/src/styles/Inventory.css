@@ -219,7 +219,7 @@
 
 .inventory-panel table {
   width: 100%;
-  min-width: 52rem;
+  min-width: 64rem;
   border-collapse: collapse;
 }
 
@@ -304,7 +304,7 @@
 }
 
 .inventory-actions-col {
-  width: 4.2rem;
+  width: 6rem;
   text-align: center;
 }
 

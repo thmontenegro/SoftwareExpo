@@ -39,7 +39,12 @@ export const getMyBusinesses = async () => {
 // obtener productos (incluye proveedor) por negocio
 export const getProductsByBusiness = async (businessId) => {
   const res = await API.get(`/businesses/${businessId}/products`);
-  // Some backends return { data: [...] } or { products: [...] } — normalize
+  return res.data?.data || res.data?.products || res.data || res;
+};
+
+// obtener productos del negocio activo (usa X-Business-ID)
+export const getProducts = async () => {
+  const res = await API.get('/products/');
   return res.data?.data || res.data?.products || res.data || res;
 };
 
@@ -49,10 +54,15 @@ export const createProduct = async (payload = {}) => {
   return res.data?.data || res.data || res;
 };
 
+// actualizar producto por id (usa X-Business-ID desde interceptor)
+export const updateProduct = async (productId, payload = {}) => {
+  const res = await API.put(`/products/${productId}`, payload);
+  return res.data?.data || res.data || res;
+};
+
 // obtener proveedores por negocio
 export const getSuppliersByBusiness = async (businessId) => {
   const res = await API.get(`/businesses/${businessId}/suppliers`);
-  // normalize common shapes: { data: [...] } or { suppliers: [...] }
   return res.data?.data || res.data?.suppliers || res.data || res;
 };
 
